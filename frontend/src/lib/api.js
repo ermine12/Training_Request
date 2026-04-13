@@ -1,0 +1,33 @@
+export const NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+export const handleFetch = async (endpoint, options = {}) => {
+  let token = null;
+  if (typeof window !== 'undefined') {
+    token = localStorage.getItem('token');
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  try {
+    const res = await fetch(`${NEXT_PUBLIC_API_URL}${endpoint}`, {
+      ...options,
+      headers
+    });
+    
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.error || 'An unexpected error occurred. Please check your credentials or network.');
+    }
+
+    return await res.json();
+  } catch (error) {
+    throw error;
+  }
+};

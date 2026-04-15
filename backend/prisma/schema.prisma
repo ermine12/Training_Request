@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model agreement_documents {
+  doc_id                      String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id                  String            @unique @db.Uuid
+  client_confirmed            Boolean?          @default(false)
+  client_confirmed_at         DateTime?         @db.Timestamp(6)
+  staff_confirmed             Boolean?          @default(false)
+  staff_confirmed_at          DateTime?         @db.Timestamp(6)
+  program_manager_approved    Boolean?          @default(false)
+  program_manager_approved_at DateTime?         @db.Timestamp(6)
+  final_document_path         String?
+  status                      document_status?  @default(draft)
+  reference_number            String?           @unique @db.VarChar(100)
+  created_at                  DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at                  DateTime?         @default(now()) @db.Timestamp(6)
+  training_requests           training_requests @relation(fields: [request_id], references: [req_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([reference_number], map: "idx_agreement_documents_reference_number")
+  @@index([request_id], map: "idx_agreement_documents_request_id")
+  @@index([status], map: "idx_agreement_documents_status")
+}
+
+model chat_history {
+  chat_id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id          String                @db.Uuid
+  sender_id           String                @db.Uuid
+  message_text        String
+  sent_at             DateTime?             @default(now()) @db.Timestamp(6)
+  training_requests   training_requests     @relation(fields: [request_id], references: [req_id], onDelete: Cascade, onUpdate: NoAction)
+  users               users                 @relation(fields: [sender_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  message_attachments message_attachments[]
+
+  @@index([request_id], map: "idx_chat_history_request_id")
+  @@index([sender_id], map: "idx_chat_history_sender_id")
+  @@index([sent_at], map: "idx_chat_history_sent_at")
+}
+
+model message_attachments {
+  attachment_id String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat_id       String       @db.Uuid
+  file_name     String       @db.VarChar(255)
+  file_path     String
+  file_size     Int?
+  mime_type     String?      @db.VarChar(100)
+  is_clean      Boolean?     @default(false)
+  uploaded_at   DateTime?    @default(now()) @db.Timestamp(6)
+  chat_history  chat_history @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([chat_id], map: "idx_message_attachments_chat_id")
+}
+
+model notifications {
+  notif_id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id           String             @db.Uuid
+  request_id        String?            @db.Uuid
+  title             String             @db.VarChar(255)
+  message           String
+  is_read           Boolean?           @default(false)
+  created_at        DateTime?          @default(now()) @db.Timestamp(6)
+  training_requests training_requests? @relation(fields: [request_id], references: [req_id], onUpdate: NoAction)
+  users             users              @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_notifications_created_at")
+  @@index([request_id], map: "idx_notifications_request_id")
+  @@index([user_id], map: "idx_notifications_user_id")
+  @@index([user_id, is_read], map: "idx_notifications_user_id_is_read")
+}
+
+model request_approvals {
+  approval_id                                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id                                 String            @db.Uuid
+  step                                       approval_step
+  status                                     approval_status   @default(pending)
+  assigned_to                                String?           @db.Uuid
+  approved_by                                String?           @db.Uuid
+  approved_at                                DateTime?         @db.Timestamp(6)
+  comments                                   String?
+  created_at                                 DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at                                 DateTime?         @default(now()) @db.Timestamp(6)
+  users_request_approvals_approved_byTousers users?            @relation("request_approvals_approved_byTousers", fields: [approved_by], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  users_request_approvals_assigned_toTousers users?            @relation("request_approvals_assigned_toTousers", fields: [assigned_to], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  training_requests                          training_requests @relation(fields: [request_id], references: [req_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([request_id, step])
+  @@index([assigned_to], map: "idx_request_approvals_assigned_to")
+  @@index([request_id], map: "idx_request_approvals_request_id")
+  @@index([status], map: "idx_request_approvals_status")
+  @@index([step], map: "idx_request_approvals_step")
+  @@index([request_id, step, status], map: "idx_request_approvals_step_status")
+}
+
+model training_requests {
+  req_id                                            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  client_id                                         String               @db.Uuid
+  staff_id                                          String?              @db.Uuid
+  director_id                                       String?              @db.Uuid
+  program_manager_id                                String?              @db.Uuid
+  organization_name                                 String               @db.VarChar(255)
+  training_goal                                     String
+  training_field                                    String               @db.VarChar(255)
+  training_duration                                 String               @db.VarChar(100)
+  trainee_count                                     Int
+  proposed_training_date                            DateTime?            @db.Date
+  attachment_path                                   String?
+  rejection_reason                                  String?
+  decision_submitted_at                             DateTime?            @db.Timestamp(6)
+  created_at                                        DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at                                        DateTime?            @default(now()) @db.Timestamp(6)
+  agreement_documents                               agreement_documents?
+  chat_history                                      chat_history[]
+  notifications                                     notifications[]
+  request_approvals                                 request_approvals[]
+  users_training_requests_client_idTousers          users                @relation("training_requests_client_idTousers", fields: [client_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  users_training_requests_director_idTousers        users?               @relation("training_requests_director_idTousers", fields: [director_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  users_training_requests_program_manager_idTousers users?               @relation("training_requests_program_manager_idTousers", fields: [program_manager_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  users_training_requests_staff_idTousers           users?               @relation("training_requests_staff_idTousers", fields: [staff_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([client_id], map: "idx_training_requests_client_id")
+  @@index([director_id], map: "idx_training_requests_director_id")
+  @@index([program_manager_id], map: "idx_training_requests_program_manager_id")
+  @@index([staff_id], map: "idx_training_requests_staff_id")
+}
+
+model user_role_history {
+  history_id                                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                                   String     @db.Uuid
+  old_role                                  user_role?
+  new_role                                  user_role
+  changed_by                                String     @db.Uuid
+  changed_at                                DateTime?  @default(now()) @db.Timestamp(6)
+  users_user_role_history_changed_byTousers users      @relation("user_role_history_changed_byTousers", fields: [changed_by], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  users_user_role_history_user_idTousers    users      @relation("user_role_history_user_idTousers", fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([changed_at], map: "idx_user_role_history_changed_at")
+  @@index([changed_by], map: "idx_user_role_history_changed_by")
+  @@index([user_id], map: "idx_user_role_history_user_id")
+}
+
+model users {
+  user_id                                                       String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  first_name                                                    String              @db.VarChar(100)
+  last_name                                                     String              @db.VarChar(100)
+  phone_number                                                  String              @db.VarChar(20)
+  email                                                         String              @unique @db.VarChar(255)
+  role                                                          user_role           @default(client)
+  password_hash                                                 String
+  is_active                                                     Boolean?            @default(true)
+  created_by                                                    String?             @db.Uuid
+  created_at                                                    DateTime?           @default(now()) @db.Timestamp(6)
+  chat_history                                                  chat_history[]
+  notifications                                                 notifications[]
+  request_approvals_request_approvals_approved_byTousers        request_approvals[] @relation("request_approvals_approved_byTousers")
+  request_approvals_request_approvals_assigned_toTousers        request_approvals[] @relation("request_approvals_assigned_toTousers")
+  training_requests_training_requests_client_idTousers          training_requests[] @relation("training_requests_client_idTousers")
+  training_requests_training_requests_director_idTousers        training_requests[] @relation("training_requests_director_idTousers")
+  training_requests_training_requests_program_manager_idTousers training_requests[] @relation("training_requests_program_manager_idTousers")
+  training_requests_training_requests_staff_idTousers           training_requests[] @relation("training_requests_staff_idTousers")
+  user_role_history_user_role_history_changed_byTousers         user_role_history[] @relation("user_role_history_changed_byTousers")
+  user_role_history_user_role_history_user_idTousers            user_role_history[] @relation("user_role_history_user_idTousers")
+  users                                                         users?              @relation("usersTousers", fields: [created_by], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  other_users                                                   users[]             @relation("usersTousers")
+
+  @@index([created_by], map: "idx_users_created_by")
+  @@index([email], map: "idx_users_email")
+  @@index([is_active], map: "idx_users_is_active")
+  @@index([role], map: "idx_users_role")
+}
+
+enum approval_status {
+  pending
+  approved
+  rejected
+  in_progress
+}
+
+enum approval_step {
+  director_approval
+  program_manager_assignment
+  staff_assignment
+  staff_client_agreement
+  program_manager_final_approval
+}
+
+enum document_status {
+  draft
+  pending_signature
+  signed
+  approved
+  rejected
+}
+
+enum user_role {
+  admin
+  client
+  director
+  program_manager
+  staff
+}

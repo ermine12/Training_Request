@@ -1,0 +1,14 @@
+# Ignore internal dependencies
+node_modules/
+**/generated/
+
+# Ignore secrets (keep your passwords safe!)
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Ignore build files
+.next/
+dist/
+build/

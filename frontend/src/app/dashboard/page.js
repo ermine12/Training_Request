@@ -83,8 +83,8 @@ export default function Dashboard() {
     return [];
   };
 
-  if (loading) {
-    return <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>;
+  if (loading || !user) {
+    return <div className="flex items-center justify-center min-vh-100 p-20"><div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
   const availableRoles = getAvailableRoles();
@@ -96,8 +96,8 @@ export default function Dashboard() {
       {/* Header Profile Card */}
       <div className="glass rounded-2xl p-6 flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="text-center md:text-left">
-          <h1 className="text-2xl font-bold text-white">Welcome, {user.first_name}!</h1>
-          <p className="text-indigo-300 font-mono text-sm mt-1">{user.email} &mdash; <span className="uppercase inline-block bg-indigo-500/20 px-2 py-0.5 rounded text-indigo-300 font-semibold">{user.role.replace('_', ' ')}</span></p>
+          <h1 className="text-2xl font-bold text-white">Welcome, {user?.first_name}!</h1>
+          <p className="text-indigo-300 font-mono text-sm mt-1">{user?.email} &mdash; <span className="uppercase inline-block bg-indigo-500/20 px-2 py-0.5 rounded text-indigo-300 font-semibold">{user?.role?.replace('_', ' ')}</span></p>
         </div>
         <button 
           onClick={handleLogout}

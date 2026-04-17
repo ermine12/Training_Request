@@ -20,7 +20,7 @@ export const handleFetch = async (endpoint, options = {}) => {
       ...options,
       headers
     });
-    
+
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.error || 'An unexpected error occurred. Please check your credentials or network.');

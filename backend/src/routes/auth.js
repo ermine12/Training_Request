@@ -1,111 +1,77 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const pool = require('../config/db');
+const prisma = require('../config/prisma');
+const validate = require('../middleware/validate');
+const { registerSchema, loginSchema } = require('../schemas/auth');
+const asyncHandler = require('express-async-handler');
 const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/register', async (req, res) => {
+// 1. REGISTER ROUTE
+router.post('/register', validate(registerSchema), asyncHandler(async (req, res) => {
   const { first_name, last_name, phone_number, email, password } = req.body;
 
-  if (!first_name || !last_name || !phone_number || !email || !password) {
-    return res.status(400).json({ error: 'All fields are required' });
-  }
-
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    return res.status(400).json({ error: 'Invalid email format' });
-  }
-
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters long' });
-  }
-
-  try {
-    const existingUser = await pool.query('SELECT user_id FROM users WHERE email = $1', [email]);
-    if (existingUser.rows.length > 0) {
-      return res.status(409).json({ error: 'Email already exists' });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const newUserResult = await pool.query(
-      `INSERT INTO users (first_name, last_name, phone_number, email, password_hash, role) 
-       VALUES ($1, $2, $3, $4, $5, 'client') RETURNING user_id, first_name, last_name, email, role, is_active`,
-      [first_name, last_name, phone_number, email, passwordHash]
-    );
-
-    const user = newUserResult.rows[0];
-
-    const token = jwt.sign(
-      { user_id: user.user_id, role: user.role, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
-    res.status(201).json({ token, user });
-  } catch (err) {
-    console.error('Error during registration:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required' });
-  }
-
-  try {
-    const userResult = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-    if (userResult.rows.length === 0) {
-      return res.status(401).json({ error: 'Invalid credentials' });
-    }
-
-    const user = userResult.rows[0];
-
-    const match = await bcrypt.compare(password, user.password_hash);
+  const existingUser = await prisma.users.findUnique({ where: { email } });
+  if (existingUser) {
+    const match = await bcrypt.compare(password, existingUser.password_hash);
     if (!match) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      res.status(409);
+      throw new Error('An account with this email already exists. Incorrect password to auto-login.');
     }
-
-    if (!user.is_active) {
-      return res.status(403).json({ error: 'Account is deactivated' });
-    }
-
     const token = jwt.sign(
-      { user_id: user.user_id, role: user.role, email: user.email },
+      { user_id: existingUser.user_id, role: existingUser.role, email: existingUser.email },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
-
-    const { password_hash, ...userWithoutPassword } = user;
-    res.json({ token, user: userWithoutPassword });
-  } catch (err) {
-    console.error('Error during login:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-router.get('/me', authenticateToken, async (req, res) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    const { password_hash, ...userWithoutPassword } = existingUser;
+    return res.status(200).json({ 
+      token, 
+      user: userWithoutPassword, 
+      message: 'You have already signed up before. We logged you in automatically!' 
+    });
   }
 
-  try {
-    const userResult = await pool.query('SELECT * FROM users WHERE user_id = $1', [req.user.user_id]);
-    if (userResult.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found' });
-    }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await prisma.users.create({
+    data: { first_name, last_name, phone_number, email, password_hash: passwordHash, role: 'client' },
+    select: { user_id: true, first_name: true, last_name: true, email: true, role: true, is_active: true }
+  });
 
-    const { password_hash, ...userWithoutPassword } = userResult.rows[0];
-    res.json(userWithoutPassword);
-  } catch (err) {
-    console.error('Error fetching current user:', err);
-    res.status(500).json({ error: 'Internal server error' });
+  const token = jwt.sign({ user_id: user.user_id, role: user.role, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  res.status(201).json({ token, user });
+}));
+
+// 2. LOGIN ROUTE
+router.post('/login', validate(loginSchema), asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+  const user = await prisma.users.findUnique({ where: { email } });
+  
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    res.status(401);
+    throw new Error('Invalid credentials');
   }
-});
+  
+  if (!user.is_active) {
+    res.status(403);
+    throw new Error('Account is deactivated');
+  }
+
+  const token = jwt.sign({ user_id: user.user_id, role: user.role, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  const { password_hash, ...userWithoutPassword } = user;
+  res.json({ token, user: userWithoutPassword });
+}));
+
+// 3. ME ROUTE
+router.get('/me', authenticateToken, asyncHandler(async (req, res) => {
+  const user = await prisma.users.findUnique({ where: { user_id: req.user.user_id } });
+  if (!user) {
+    res.status(404);
+    throw new Error('User not found');
+  }
+  const { password_hash, ...userWithoutPassword } = user;
+  res.json(userWithoutPassword);
+}));
 
 module.exports = router;

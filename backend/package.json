@@ -16,7 +16,7 @@
     "express-async-handler": "^1.2.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.11.5",
-    "zod": "^4.3.6"
+    "zod": "latest"
   },
   "devDependencies": {
     "nodemon": "^3.1.0",

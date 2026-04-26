@@ -7,7 +7,7 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === 'ZodError' || err instanceof ZodError) {
     const issues = err.issues || err.errors || [];
     const combinedMessage = issues.map(e => e.message).join(' | ');
-    
+
     return res.status(400).json({
       error: combinedMessage || 'Validation failed',
       details: issues.map((e) => ({

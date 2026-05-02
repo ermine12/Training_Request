@@ -22,6 +22,18 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    
+    // Frontend Validation
+    const nameRegex = /^[A-Za-z\s]+$/;
+    const ethiopianPhoneRegex = /^(\+251|0)[97]\d{8}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#._-])[A-Za-z\d@$!%*?&#._-]+$/;
+
+    if (!nameRegex.test(formData.first_name)) return setError("First name must only contain letters and spaces.");
+    if (!nameRegex.test(formData.last_name)) return setError("Last name must only contain letters and spaces.");
+    if (!ethiopianPhoneRegex.test(formData.phone_number)) return setError("Must be a valid Ethiopian phone number (e.g. 09... or +251...).");
+    if (!passwordRegex.test(formData.password)) return setError("Password must contain at least 1 uppercase, 1 lowercase, 1 number, and 1 special character.");
+    if (formData.password.length < 8) return setError("Password must be at least 8 characters long.");
+
     setLoading(true);
 
     try {

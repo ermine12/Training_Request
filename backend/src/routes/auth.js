@@ -66,7 +66,7 @@ router.post('/login', validate(loginSchema), asyncHandler(async (req, res) => {
 
   const token = jwt.sign({ user_id: user.user_id, role: user.role, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
   const { password_hash, ...userWithoutPassword } = user;
-  res.json({ token, user: userWithoutPassword });
+  res.json({ token, user: userWithoutPassword, requires_password_change: user.requires_password_change });
 }));
 
 // 3. ME ROUTE
@@ -121,7 +121,10 @@ router.put('/password', authenticateToken, validate(changePasswordSchema), async
   
   await prisma.users.update({
     where: { user_id },
-    data: { password_hash: newPasswordHash }
+    data: { 
+      password_hash: newPasswordHash,
+      requires_password_change: false
+    }
   });
 
   res.json({ message: "Password changed successfully" });

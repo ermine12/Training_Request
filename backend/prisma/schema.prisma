@@ -108,6 +108,8 @@ model training_requests {
   training_field                                    String               @db.VarChar(255)
   training_duration                                 String               @db.VarChar(100)
   trainee_count                                     Int
+  expected_information                              String
+  ceo_name                                          String               @db.VarChar(100)
   proposed_training_date                            DateTime?            @db.Date
   attachment_path                                   String?
   rejection_reason                                  String?

@@ -11,6 +11,7 @@ import Sidebar from '@/components/dashboard/Sidebar';
 import UserManagement from '@/components/dashboard/UserManagement';
 import SettingsView from '@/components/dashboard/SettingsView';
 import ForcePasswordChange from '@/components/dashboard/ForcePasswordChange';
+import RequestsView from '@/components/dashboard/RequestsView';
 
 const GLASS = {
   background: 'rgba(60, 40, 120, 0.22)',
@@ -146,8 +147,13 @@ export default function Dashboard() {
               </div>
             )}
 
+            {/* ── Requests ── */}
+            {activeNav === 'requests' && (
+              <RequestsView user={user} />
+            )}
+
             {/* Placeholder pages */}
-            {['requests', 'reports'].includes(activeNav) && (
+            {['reports'].includes(activeNav) && (
               <div className="flex items-center justify-center min-h-full">
                 <p className="text-[12px] font-bold uppercase tracking-[0.25em]" style={{ color: 'rgba(255,255,255,0.18)' }}>
                   {activeNav.charAt(0).toUpperCase() + activeNav.slice(1)} — Coming Soon

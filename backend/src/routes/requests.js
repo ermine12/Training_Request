@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const { z } = require('zod');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken, requireRoles } = require('../middleware/auth');
+const upload = require('../middleware/upload');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -57,13 +58,23 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
 }));
 
 // POST /api/requests - Create a new training request
-router.post('/', authenticateToken, requireRoles(['client']), asyncHandler(async (req, res) => {
-  const validatedData = createRequestSchema.parse(req.body);
+router.post('/', authenticateToken, requireRoles(['client']), upload.single('attachment'), asyncHandler(async (req, res) => {
+  // Parse body. Need to handle numbers since FormData sends everything as strings.
+  const payload = {
+    ...req.body,
+    trainee_count: parseInt(req.body.trainee_count, 10),
+  };
+
+  const validatedData = createRequestSchema.parse(payload);
+  
+  // Get the file path if a file was uploaded
+  const attachmentPath = req.file ? req.file.path : null;
 
   const newRequest = await prisma.training_requests.create({
     data: {
       ...validatedData,
       client_id: req.user.user_id,
+      attachment_path: attachmentPath
     }
   });
 
@@ -75,6 +86,30 @@ router.post('/', authenticateToken, requireRoles(['client']), asyncHandler(async
       status: 'pending'
     }
   });
+
+  // Notify all Directors
+  const directors = await prisma.users.findMany({
+    where: { role: 'director', is_active: true }
+  });
+
+  if (directors.length > 0) {
+    // Fetch current user details to get the name
+    const currentUser = await prisma.users.findUnique({
+      where: { user_id: req.user.user_id },
+      select: { first_name: true, last_name: true }
+    });
+
+    const notificationData = directors.map(dir => ({
+      user_id: dir.user_id,
+      request_id: newRequest.req_id,
+      title: 'New Training Request',
+      message: `A new training request has been submitted by ${currentUser.first_name} ${currentUser.last_name} for ${validatedData.organization_name}.`
+    }));
+
+    await prisma.notifications.createMany({
+      data: notificationData
+    });
+  }
 
   res.status(201).json({
     message: "Training request submitted successfully",

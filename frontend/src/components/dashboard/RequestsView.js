@@ -143,24 +143,32 @@ export default function RequestsView({ user }) {
             const statusColor = getStatusColor(currentStep?.status);
             
             return (
-              <div key={req.req_id} className="p-5 rounded-2xl flex items-center justify-between transition-all hover:bg-white/[0.02]" style={GLASS}>
-                <div>
-                  <h3 className="text-[15px] font-bold text-white">{req.organization_name}</h3>
-                  <p className="text-[12px] mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                    {req.training_field} • {req.trainee_count} Trainees • {req.training_duration}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full" style={{ background: `rgba(255,255,255,0.05)`, border: `1px solid ${statusColor}40` }}>
-                    <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentColor]" style={{ background: statusColor, color: statusColor }} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-                      {currentStep?.status || 'Pending'}
-                    </span>
+              <div key={req.req_id} className="p-5 rounded-2xl flex flex-col transition-all hover:bg-white/[0.02]" style={GLASS}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[15px] font-bold text-white">{req.organization_name}</h3>
+                    <p className="text-[12px] mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                      {req.training_field} • {req.trainee_count} Trainees • {req.training_duration}
+                    </p>
                   </div>
-                  <p className="text-[10px] uppercase tracking-widest mt-2" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                    Step: {currentStep?.step?.replace(/_/g, ' ') || 'Initiated'}
-                  </p>
+                  <div className="text-right">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full" style={{ background: `rgba(255,255,255,0.05)`, border: `1px solid ${statusColor}40` }}>
+                      <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentColor]" style={{ background: statusColor, color: statusColor }} />
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-white">
+                        {currentStep?.status || 'Pending'}
+                      </span>
+                    </div>
+                    <p className="text-[10px] uppercase tracking-widest mt-2" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                      Step: {currentStep?.step?.replace(/_/g, ' ') || 'Initiated'}
+                    </p>
+                  </div>
                 </div>
+                {currentStep?.status === 'rejected' && req.rejection_reason && (
+                  <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                    <p className="text-[11px] font-bold text-red-400 uppercase tracking-wider mb-1">Reason for Rejection</p>
+                    <p className="text-[13px] text-red-200">{req.rejection_reason}</p>
+                  </div>
+                )}
               </div>
             )
           })}

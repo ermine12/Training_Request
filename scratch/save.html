@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Floating Cyber Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        :root {
+            /* Matched to the dark charcoal of the image background */
+            --bg-canvas: #0F0F11; 
+            /* Dark card background matching the 'Encrypted' panel */
+            --bg-white-card: #1A1A1D; 
+            /* Dark nav container to match the image */
+            --bg-nav: #1A1A1D; 
+            /* The electric yellow accent from the image */
+            --accent-neon: #E9ED2B; 
+            --text-main: #ffffff;
+            --text-muted: #8E8E93;
+            --text-dark: #000000;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Ambient Glows - Toned down to match the flat/clean style of the image */
+        .ambient-glow {
+            position: fixed;
+            border-radius: 50%;
+            background: var(--accent-neon);
+            pointer-events: none;
+            mix-blend-mode: screen;
+            z-index: 0;
+        }
+        .glow-top-right {
+            top: -10%; right: -5%;
+            width: 800px; height: 800px;
+            opacity: 0.02; filter: blur(120px);
+        }
+        .glow-bottom-left {
+            bottom: 20%; left: 10%;
+            width: 500px; height: 500px;
+            opacity: 0.01; filter: blur(100px);
+        }
+
+        /* Floating Navigation */
+        header {
+            position: relative;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 40px;
+        }
+
+        .logo-placeholder {
+            height: 40px; width: 96px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; color: rgba(255,255,255,0.4);
+            letter-spacing: 2px; font-style: italic;
+        }
+
+        /* Nav container changed to dark charcoal to match the image */
+        .segmented-nav {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            background: var(--bg-nav);
+            padding: 4px;
+            border-radius: 999px;
+            border: none;
+        }
+
+        .nav-item {
+            padding: 10px 32px;
+            border-radius: 999px;
+            font-size: 14px; font-weight: 600;
+            color: #888888; /* Grey for inactive on dark background */
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover { color: var(--text-main); }
+        .nav-item.active {
+            background: var(--accent-neon);
+            color: var(--text-dark);
+            box-shadow: none; 
+        }
+
+        .user-profile {
+            display: flex; align-items: center; gap: 16px;
+        }
+        .user-info { text-align: right; }
+        .user-info strong { display: block; font-size: 14px; color: var(--text-main); }
+        .user-info span { font-size: 10px; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
+        .avatar {
+            height: 40px; width: 40px; border-radius: 50%;
+            background: #2A2A2D; border: none;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent-neon); font-weight: bold; font-size: 14px;
+        }
+
+        /* Main Floating Canvas */
+        .dashboard-canvas {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex: 1;
+            width: 100%;
+            max-width: 1400px;
+            margin: 40px auto 0;
+        }
+
+        /* Left Pane: High-Precision Stepper */
+        .timeline-pane {
+            width: 400px;
+            position: relative;
+            padding-bottom: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .timeline-axis {
+            position: absolute;
+            left: 180px; top: 0; bottom: 0;
+            width: 1px; background: rgba(255,255,255,0.1);
+        }
+
+        .step-container {
+            position: relative;
+            min-height: 90px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .step-label {
+            width: 150px;
+            text-align: right;
+            padding-right: 24px;
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+            z-index: 10;
+        }
+
+        .step-label.active {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        /* Ruler Ticks */
+        .primary-tick {
+            position: absolute;
+            left: 180px;
+            height: 1px;
+            width: 16px;
+            background: #444;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        
+        .step-container.active .primary-tick {
+            background: var(--accent-neon);
+            width: 24px;
+            box-shadow: none;
+        }
+
+        .minor-ticks {
+            position: absolute;
+            left: 180px;
+            top: 50%;
+            margin-top: 45px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+        }
+        
+        .minor-ticks div {
+            height: 1px;
+            width: 6px;
+            background: #333;
+            transform: translateX(-50%);
+        }
+
+        /* Active Step Glow Elements - modified for flat design */
+        .active-indicator-group {
+            position: absolute;
+            left: 180px;
+            display: flex;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .crescent-arc {
+            position: absolute;
+            left: -45px;
+            height: 160px;
+            width: 80px;
+            color: var(--accent-neon);
+            filter: none; 
+        }
+
+        .glow-dial {
+            margin-left: 40px;
+            position: relative;
+            height: 96px; width: 96px;
+            border-radius: 50%;
+            background: var(--bg-canvas);
+            border: 1px solid #333;
+            box-shadow: none; 
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .dial-inner {
+            position: absolute;
+            inset: 10px;
+            border-radius: 50%;
+            background: #1C1D24;
+            border: 1px solid var(--accent-neon);
+            box-shadow: none; 
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .dial-inner svg {
+            color: var(--accent-neon);
+            width: 24px; height: 24px;
+            filter: none;
+        }
+
+        /* Right Pane: Content */
+        .content-pane {
+            flex: 1;
+            padding: 0 40px 80px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dashboard-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 32px;
+        }
+
+        .client-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .client-avatar { height: 32px; width: 32px; border-radius: 50%; background: #2A2A2D; color: var(--accent-neon); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
+        .client-name { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--text-main); }
+        .verified-badge { color: #3b82f6; font-size: 16px; }
+
+        .request-id-display h1 {
+            font-size: 120px; font-weight: 900; line-height: 0.85; letter-spacing: -4px;
+            color: var(--text-main);
+        }
+        .request-id-display p {
+            font-size: 12px; font-weight: 800; letter-spacing: 4px; color: var(--text-muted); margin-top: 12px; padding-left: 8px;
+        }
+
+        .btn-neon-action {
+            background: var(--accent-neon); color: var(--text-dark);
+            padding: 14px 32px; border-radius: 999px; border: none;
+            font-size: 14px; font-weight: 800; cursor: pointer;
+            box-shadow: none; 
+            transition: all 0.3s ease;
+        }
+        .btn-neon-action:hover { opacity: 0.9; }
+
+        /* Modified to be charcoal to match the bottom card in the image */
+        .workspace-card {
+            background: var(--bg-white-card);
+            color: var(--text-main);
+            border: none;
+            border-radius: 24px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .meta-title { color: var(--text-dark); background: var(--accent-neon); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+        .meta-status { color: #888888; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+        
+        .divider { height: 1px; width: 100%; background: linear-gradient(90deg, rgba(255,255,255,0.05), transparent); margin-bottom: 24px; }
+
+        .workspace-card h2 { color: var(--text-main); font-size: 24px; margin-bottom: 12px; font-weight: 600; }
+        .workspace-card p { color: #8E8E93; font-size: 14px; line-height: 1.6; max-width: 600px; }
+
+        .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        
+        /* Changed to charcoal for consistency with the dark section */
+        .signature-box {
+            background: var(--bg-white-card); border: none;
+            border-radius: 16px; padding: 20px;
+            color: var(--text-main);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .sig-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #888888; margin-bottom: 8px; display: block; }
+        .sig-status { font-size: 15px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow glow-top-right"></div>
+    <div class="ambient-glow glow-bottom-left"></div>
+
+    <header>
+        <div class="logo-placeholder">LOGO</div>
+
+        <nav class="segmented-nav">
+            <a href="#" class="nav-item">Dashboard</a>
+            <a href="#" class="nav-item active">Programs</a>
+            <a href="#" class="nav-item">Payments</a>
+        </nav>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <strong>test test</strong>
+                <span>Client Access</span>
+            </div>
+            <div class="avatar">TT</div>
+        </div>
+    </header>
+
+    <main class="dashboard-canvas">
+        
+        <section class="timeline-pane">
+            <div class="timeline-axis"></div>
+
+            <div class="step-container">
+                <div class="step-label">Request Submitted</div>
+                <div class="primary-tick"></div>
+                <div class="minor-ticks"><div></div><div></div><div></div><div></div></div>
+            </div>
+
+            <div class="step-container">
+                <div class="step-label">Director Approval</div>
+                <div class="primary-tick"></div>
+                <div class="minor-ticks"><div></div><div></div><div></div><div></div></div>
+            </div>
+
+            <div class="step-container active">
+                <div class="step-label active">Staff Negotiation</div>
+                <div class="primary-tick"></div>
+                
+                <div class="active-indicator-group">
+                    <svg class="crescent-arc" viewBox="0 0 80 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M79 1C38 1 1 36.8 1 80C1 123.2 38 159 79 159" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    
+                    <div class="glow-dial">
+                        <div class="dial-inner">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 9l6 6 6-6"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="minor-ticks"><div></div><div></div><div></div><div></div></div>
+            </div>
+
+            <div class="step-container">
+                <div class="step-label">PM Final Review</div>
+                <div class="primary-tick"></div>
+                <div class="minor-ticks"><div></div><div></div><div></div><div></div></div>
+            </div>
+
+            <div class="step-container">
+                <div class="step-label">Launch</div>
+                <div class="primary-tick"></div>
+            </div>
+        </section>
+
+        <section class="content-pane">
+            
+            <div class="dashboard-header">
+                <div>
+                    <div class="client-header">
+                        <div class="client-avatar">MT</div>
+                        <div class="client-name">Ministry of Tech <span class="verified-badge">✓</span></div>
+                    </div>
+                    <div class="request-id-display">
+                        <h1>0125</h1>
+                        <p>CURRENT REQUEST ID</p>
+                    </div>
+                </div>
+                <button class="btn-neon-action">View Doc</button>
+            </div>
+
+            <div class="workspace-card">
+                <div class="card-meta">
+                    <span class="meta-title">PRIVATE</span>
+                    <span class="meta-status">ENCRYPTED</span>
+                </div>
+                <div class="divider"></div>
+                <h2>Awaiting Staff Assignment</h2>
+                <p>Once the Program Manager assigns a staff member, your secure chat will open automatically to begin negotiation.</p>
+            </div>
+
+            <div class="signature-grid">
+                <div class="signature-box">
+                    <span class="sig-label">STAFF SIGNATURE</span>
+                    <span class="sig-status">Signed and ready</span>
+                </div>
+                <div class="signature-box">
+                    <span class="sig-label">CLIENT SIGNATURE</span>
+                    <span class="sig-status">Waiting for review</span>
+                </div>
+            </div>
+
+        </section>
+    </main>
+</body>
+</html>

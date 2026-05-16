@@ -12,6 +12,7 @@ import UserManagement from '@/components/dashboard/UserManagement';
 import SettingsView from '@/components/dashboard/SettingsView';
 import ForcePasswordChange from '@/components/dashboard/ForcePasswordChange';
 import RequestsView from '@/components/dashboard/RequestsView';
+import DirectorInbox from '@/components/dashboard/DirectorInbox';
 
 const GLASS = {
   background: 'rgba(60, 40, 120, 0.22)',
@@ -25,7 +26,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeNav, setActiveNav] = useState('users');
+  const [activeNav, setActiveNav] = useState('dashboard');
 
   useEffect(() => {
     (async () => {
@@ -150,6 +151,11 @@ export default function Dashboard() {
             {/* ── Requests ── */}
             {activeNav === 'requests' && (
               <RequestsView user={user} />
+            )}
+
+            {/* ── Director Inbox ── */}
+            {activeNav === 'inbox' && (
+              <DirectorInbox user={user} />
             )}
 
             {/* Placeholder pages */}

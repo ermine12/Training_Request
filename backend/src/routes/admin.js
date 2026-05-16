@@ -9,6 +9,18 @@ const asyncHandler = require('express-async-handler');
 
 const router = express.Router();
 
+// GET /api/admin/users - Fetch users by role
+router.get('/users', authenticateToken, asyncHandler(async (req, res) => {
+  const { role } = req.query;
+  
+  const users = await prisma.users.findMany({
+    where: role ? { role: role, is_active: true } : { is_active: true },
+    select: { user_id: true, first_name: true, last_name: true, email: true, role: true }
+  });
+
+  res.json({ users });
+}));
+
 router.post('/users', authenticateToken, validate(createUserSchema), asyncHandler(async (req, res) => {
   if (!req.user) {
     res.status(401);

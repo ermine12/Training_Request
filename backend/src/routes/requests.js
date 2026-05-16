@@ -271,4 +271,117 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
   }
 }));
 
+// POST /api/requests/:id/pm-assign - Assign Staff to a request
+router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager', 'admin']), asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { staff_id } = req.body;
+  const user_id = req.user.user_id;
+
+  if (!staff_id) {
+    return res.status(400).json({ error: "Staff ID is required for assignment" });
+  }
+
+  // Find the pending pm assignment step
+  const approvalStep = await prisma.request_approvals.findFirst({
+    where: { request_id: id, step: 'program_manager_assignment', status: 'pending' }
+  });
+
+  if (!approvalStep) {
+    return res.status(400).json({ error: "Request is not pending Program Manager assignment" });
+  }
+
+  // Verify Staff exists
+  const staff = await prisma.users.findUnique({ where: { user_id: staff_id } });
+  if (!staff || staff.role !== 'staff') {
+    return res.status(400).json({ error: "Invalid Staff member selected" });
+  }
+
+  const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
+
+  await prisma.$transaction(async (tx) => {
+    // 1. Update PM assignment step to Approved
+    await tx.request_approvals.update({
+      where: { approval_id: approvalStep.approval_id },
+      data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
+    });
+
+    // 2. Update main request to store assigned staff
+    await tx.training_requests.update({
+      where: { req_id: id },
+      data: { staff_id }
+    });
+
+    // 3. Create next step: Staff Negotiation / Client Agreement
+    await tx.request_approvals.create({
+      data: { 
+        request_id: id, 
+        step: 'staff_client_agreement', 
+        status: 'pending',
+        assigned_to: staff_id
+      }
+    });
+
+    // Notify Client
+    await tx.notifications.create({
+      data: {
+        user_id: request.client_id,
+        request_id: id,
+        title: 'Staff Assigned',
+        message: `Your training request for ${request.organization_name} has been assigned to a staff member. Negotiation is now active.`
+      }
+    });
+
+    // Notify Staff
+    await tx.notifications.create({
+      data: {
+        user_id: staff_id,
+        request_id: id,
+        title: 'New Client Negotiation',
+        message: `You have been assigned to handle negotiations for ${request.organization_name}.`
+      }
+    });
+  });
+
+  return res.json({ message: "Staff assigned and negotiation activated" });
+}));
+
+// POST /api/requests/:id/pm-final - Final PM Approval
+router.post('/:id/pm-final', authenticateToken, requireRoles(['program_manager', 'admin']), asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const user_id = req.user.user_id;
+
+  // Find the pending final approval step
+  const approvalStep = await prisma.request_approvals.findFirst({
+    where: { request_id: id, step: 'program_manager_final_approval', status: 'pending' }
+  });
+
+  if (!approvalStep) {
+    return res.status(400).json({ error: "Request is not pending final PM approval" });
+  }
+
+  const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
+
+  await prisma.$transaction(async (tx) => {
+    // 1. Update PM final step to Approved
+    await tx.request_approvals.update({
+      where: { approval_id: approvalStep.approval_id },
+      data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
+    });
+
+    // No further steps to create. The journey is complete.
+
+    // Notify Client
+    await tx.notifications.create({
+      data: {
+        user_id: request.client_id,
+        request_id: id,
+        title: 'Program Successfully Approved!',
+        message: `Your training request for ${request.organization_name} has received final clearance. The program is now active.`
+      }
+    });
+  });
+
+  return res.json({ message: "Final clearance granted. Program is successful." });
+}));
+
 module.exports = router;

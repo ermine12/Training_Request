@@ -1,20 +1,55 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: #0F0F11;
+  --color-card: #1A1A1D;
+  --color-input: #111114;
+  --color-neon: #E9ED2B;
+  --color-text-main: #ffffff;
+  --color-text-muted: #8E8E93;
+  --color-text-dark: #000000;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+}
+
 @layer base {
+  :root {
+    --bg-canvas: #0F0F11; 
+    --bg-card: #1A1A1D; 
+    --bg-input: #111114;
+    --accent-neon: #E9ED2B; 
+    --text-main: #ffffff;
+    --text-muted: #8E8E93;
+    --text-dark: #000000;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-focus: rgba(233, 237, 43, 0.5);
+  }
+
   body {
-    @apply bg-zinc-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
     font-family: inherit;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
 @layer utilities {
-  .glass {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+  .dashboard-canvas {
+    @apply relative z-10 flex flex-1 w-full max-w-[1400px] mx-auto mt-5;
   }
-  .glass-button {
-    @apply w-full bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 rounded-lg font-medium shadow-lg shadow-indigo-500/30 active:scale-[0.98];
+  
+  .workspace-card {
+    background-color: var(--bg-card);
+    border: none;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
   }
-  .glass-input {
-    @apply w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all;
+
+  /* Ambient Glows */
+  .ambient-glow {
+    position: absolute;
+    border-radius: 50%;
+    background-color: var(--accent-neon);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    z-index: 0;
   }
 }

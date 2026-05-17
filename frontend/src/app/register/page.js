@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { handleFetch } from '@/lib/api';
-import StarryBackground from '@/components/StarryBackground';
-import SSGILogo from '@/components/SSGILogo';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -54,115 +52,145 @@ export default function RegisterPage() {
   };
 
   return (
-    <>
-      <StarryBackground />
-      <div className="absolute inset-0 z-50 flex h-screen w-screen items-center justify-center overflow-x-hidden overflow-y-auto text-white font-sans pointer-events-none py-10">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F0F11] overflow-x-hidden overflow-y-auto text-white font-sans selection:bg-[#E9ED2B] selection:text-black py-10">
+      
+      {/* Ambient Neon Glows */}
+      <div className="absolute top-[10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-[#E9ED2B]/5 blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-[10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/5 blur-[100px] pointer-events-none" />
+
+      {/* Main Glassmorphism Container */}
+      <div className="relative z-10 flex w-full max-w-5xl rounded-[32px] overflow-hidden border border-white/10 bg-[#141417]/80 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.8)] mx-6 my-auto min-h-[650px]">
         
-        <div className="relative z-10 flex w-full max-w-4xl overflow-hidden rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.5)] flex-col md:flex-row border border-white/10 pointer-events-auto mx-4 md:mx-0 my-auto">
+        {/* Left Side: Cyber Stealth Branding */}
+        <div className="hidden md:flex flex-col justify-between w-[45%] bg-[#0A0A0C] border-r border-white/5 p-12 relative overflow-hidden">
+          {/* Subtle grid pattern overlay */}
+          <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center opacity-10 pointer-events-none" />
           
-          {/* Left Side: Logo Panel */}
-          <div className="relative flex w-full md:w-5/12 overflow-hidden items-center justify-center min-h-[300px] md:min-h-[540px] bg-[#1d1836]">
-            {/* Subtle inner stars */}
-            <div className="absolute top-8 left-12 h-1 w-1 rounded-full bg-white opacity-80" />
-            <div className="absolute top-32 right-10 h-1.5 w-1.5 rounded-full bg-blue-200 opacity-90 shadow-[0_0_8px_2px_rgba(255,255,255,0.6)]" />
-            <div className="absolute bottom-20 left-8 h-2 w-2 rounded-full bg-white opacity-50 blur-[1px]" />
-            <div className="absolute top-1/2 left-1/3 h-1 w-1 rounded-full bg-white opacity-40" />
-            <SSGILogo />
+          <div className="relative z-10">
+            <h2 className="text-[12px] font-extrabold tracking-[4px] text-[#E9ED2B] uppercase mb-4">SSGI Secure Gateway</h2>
+            <h1 className="text-[42px] font-black leading-[1.1] tracking-[-1px] text-white">
+              Initialize<br />
+              <span className="text-white/40">Your</span> Request<br />
+              Protocol.
+            </h1>
           </div>
 
-          {/* Right Side: Form */}
-          <div className="flex w-full flex-col justify-center bg-gradient-to-br from-[#d36450] via-[#944141] to-[#361e31] p-10 md:w-7/12">
-            
+          <div className="relative z-10">
+            <div className="w-16 h-1 bg-[#E9ED2B] mb-6"></div>
+            <p className="text-[14px] text-[#8E8E93] leading-relaxed max-w-[80%]">
+              Create a secure client profile to submit training requests, track progress, and negotiate terms directly with our experts.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Side: Form */}
+        <div className="flex w-full md:w-[55%] flex-col justify-center p-12 relative overflow-y-auto custom-scrollbar">
+          
+          <div className="max-w-[380px] w-full mx-auto">
+            <h2 className="text-[28px] font-black tracking-[-0.5px] text-white mb-2">Create Profile</h2>
+            <p className="text-[13px] text-[#8E8E93] mb-8">Fill in your details to open a secure channel.</p>
+
             {error && (
-              <div className="mb-6 rounded border border-red-300/50 bg-red-500/20 p-3 text-sm text-red-100 shadow-md">
+              <div className="mb-8 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-[13px] font-semibold text-red-400">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              
               <div className="grid grid-cols-2 gap-4">
-                <div className="relative">
+                <div>
+                  <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">First Name</label>
                   <input
                     type="text"
                     required
                     value={formData.first_name}
                     onChange={(e) => setFormData({...formData, first_name: e.target.value})}
-                    placeholder="First Name"
-                    className="w-full bg-transparent border-0 border-b-2 border-white/40 py-2 text-white placeholder:text-white/70 focus:border-white focus:outline-none focus:ring-0 transition-colors"
+                    className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                    placeholder="John"
                   />
                 </div>
-                <div className="relative">
+                <div>
+                  <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Last Name</label>
                   <input
                     type="text"
                     required
                     value={formData.last_name}
                     onChange={(e) => setFormData({...formData, last_name: e.target.value})}
-                    placeholder="Last Name"
-                    className="w-full bg-transparent border-0 border-b-2 border-white/40 py-2 text-white placeholder:text-white/70 focus:border-white focus:outline-none focus:ring-0 transition-colors"
+                    className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                    placeholder="Doe"
                   />
                 </div>
               </div>
 
-              <div className="relative">
+              <div>
+                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Phone Number</label>
                 <input
                   type="tel"
                   required
                   value={formData.phone_number}
                   onChange={(e) => setFormData({...formData, phone_number: e.target.value})}
-                  placeholder="Phone Number"
-                  className="w-full bg-transparent border-0 border-b-2 border-white/40 py-2 text-white placeholder:text-white/70 focus:border-white focus:outline-none focus:ring-0 transition-colors"
+                  className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                  placeholder="+251..."
                 />
               </div>
 
-              <div className="relative">
+              <div>
+                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Email Address</label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  placeholder="Email"
-                  className="w-full bg-transparent border-0 border-b-2 border-white/40 py-2 text-white placeholder:text-white/70 focus:border-white focus:outline-none focus:ring-0 transition-colors"
+                  className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                  placeholder="name@company.com"
                 />
               </div>
 
-              <div className="relative">
+              <div>
+                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Secure Password</label>
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={formData.password}
                   onChange={(e) => setFormData({...formData, password: e.target.value})}
-                  placeholder="Password"
-                  className="w-full bg-transparent border-0 border-b-2 border-white/40 py-2 text-white placeholder:text-white/70 focus:border-white focus:outline-none focus:ring-0 transition-colors"
+                  className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                  placeholder="••••••••"
                 />
               </div>
 
-              <div className="pt-8">
+              <div className="pt-4">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 rounded bg-white/10 border border-white/40 py-3 text-lg font-medium tracking-wide text-white hover:bg-white/20 transition-colors shadow-[0_4px_14px_0_rgba(0,0,0,0.1)]"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#E9ED2B] py-4 text-[13px] font-extrabold uppercase tracking-[1.5px] text-black hover:shadow-[0_0_20px_rgba(233,237,43,0.3)] transition-all disabled:opacity-50"
                 >
-                  {loading ? <div className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin"></div> : 'Sign Up'}
+                  {loading ? 'Initializing...' : 'Initialize Profile'}
                 </button>
               </div>
             </form>
 
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between text-sm">
-              <Link href="#" className="text-white/80 hover:text-white hover:underline transition-colors mb-4 sm:mb-0">
-                Need Help?
-              </Link>
-              <div className="text-white/80">
-                Already have an account?{' '}
-                <Link href="/login" className="text-white font-semibold hover:underline transition-colors">
-                  Sign In
+            <div className="mt-8 pt-6 border-t border-white/10 text-center">
+              <p className="text-[13px] text-[#8E8E93]">
+                Already established a link?{' '}
+                <Link href="/login" className="text-white font-bold hover:text-[#E9ED2B] transition-colors">
+                  Sign In Here
                 </Link>
-              </div>
+              </p>
             </div>
           </div>
 
         </div>
+
       </div>
-    </>
+
+      <style dangerouslySetInnerHTML={{__html: `
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+      `}} />
+    </div>
   );
 }

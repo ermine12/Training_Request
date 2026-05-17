@@ -5,6 +5,8 @@ const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const requestsRoutes = require('./routes/requests');
 const notificationRoutes = require('./routes/notifications');
+const chatRoutes = require('./routes/chat');
+const agreementRoutes = require('./routes/agreements');
 const errorHandler = require('./middleware/errorHandler');
 
 dotenv.config();
@@ -22,6 +24,8 @@ app.use('/api', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/requests', requestsRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/agreements', agreementRoutes);
 
 // Global Error Handler (MUST BE LAST)
 app.use(errorHandler);

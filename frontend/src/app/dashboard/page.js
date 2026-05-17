@@ -10,6 +10,9 @@ import JourneyView from '@/components/dashboard/JourneyView';
 import RequestForm from '@/components/dashboard/RequestForm';
 import DirectorInbox from '@/components/dashboard/DirectorInbox';
 import ProgramManagerWorkspace from '@/components/dashboard/ProgramManagerWorkspace';
+import StaffWorkspace from '@/components/dashboard/StaffWorkspace';
+import RosterPanel from '@/components/dashboard/RosterPanel';
+import ForcePasswordChangeOverlay from '@/components/dashboard/ForcePasswordChangeOverlay';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -19,23 +22,27 @@ export default function Dashboard() {
   // Default to the journey view as the main dashboard focus
   const [activeTab, setActiveTab] = useState('journey'); 
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await handleFetch('/me');
-        setUser(data);
-        if (data.role === 'director' || data.role === 'admin') {
-          setActiveTab('inbox');
-        } else if (data.role === 'program_manager') {
-          setActiveTab('pm_assign');
-        }
-      } catch { 
-        localStorage.removeItem('token'); 
-        router.push('/login'); 
-      } finally { 
-        setLoading(false); 
+  const fetchUser = async () => {
+    try {
+      const data = await handleFetch('/me');
+      setUser(data);
+      if (data.role === 'director' || data.role === 'admin') {
+        setActiveTab('inbox');
+      } else if (data.role === 'program_manager') {
+        setActiveTab('pm_assign');
+      } else if (data.role === 'staff') {
+        setActiveTab('staff_active');
       }
-    })();
+    } catch { 
+      localStorage.removeItem('token'); 
+      router.push('/login'); 
+    } finally { 
+      setLoading(false); 
+    }
+  };
+
+  useEffect(() => {
+    fetchUser();
   }, [router]);
 
   if (loading || !user) return (
@@ -46,6 +53,13 @@ export default function Dashboard() {
 
   return (
     <>
+      {user.requires_password_change && (
+        <ForcePasswordChangeOverlay 
+          user={user} 
+          onComplete={fetchUser} 
+        />
+      )}
+      
       {/* ── Full-screen app shell with Cyber Stealth theme ── */}
       <div className="fixed inset-0 z-10 flex flex-col font-sans bg-[#0F0F11] overflow-hidden text-white selection:bg-[#E9ED2B] selection:text-black">
         
@@ -62,7 +76,9 @@ export default function Dashboard() {
           {activeTab === 'new_request' && <RequestForm user={user} />}
           {activeTab === 'inbox' && <DirectorInbox user={user} isArchive={false} />}
           {activeTab === 'history' && <DirectorInbox user={user} isArchive={true} />}
+          {activeTab === 'roster' && <RosterPanel user={user} />}
           {activeTab.startsWith('pm_') && <ProgramManagerWorkspace user={user} activeTab={activeTab} />}
+          {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} />}
         </main>
       </div>
     </>

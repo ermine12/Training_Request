@@ -57,7 +57,8 @@ router.post('/', authenticateToken, requireRoles(['client']), upload.single('att
 
   const result = createRequestSchema.safeParse(payload);
   if (!result.success) {
-    return res.status(400).json({ error: result.error.errors.map(e => e.message).join(', ') });
+    const errorMsg = result.error.issues ? result.error.issues.map(e => e.message).join(', ') : result.error.message;
+    return res.status(400).json({ error: errorMsg || 'Validation error' });
   }
   const validatedData = result.data;
   

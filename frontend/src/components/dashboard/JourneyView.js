@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
+import ChatHub from './ChatHub';
 
 const STEPS = [
   'Request Submitted',
@@ -14,6 +15,7 @@ export default function JourneyView({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     const fetchRequests = async () => {
@@ -82,6 +84,25 @@ export default function JourneyView({ user }) {
       }
     }
   }
+
+  const handleSignAgreement = async () => {
+    setActionLoading(true);
+    try {
+      await handleFetch(`/agreements/${selectedReq.req_id}/sign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      // Refresh requests to get updated state
+      const data = await handleFetch('/requests');
+      setRequests(data.requests || []);
+    } catch (err) {
+      alert(`Error signing agreement: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const agreementStatus = selectedReq?.agreement_documents;
 
   return (
     <div className="flex w-full min-h-full">
@@ -236,18 +257,16 @@ export default function JourneyView({ user }) {
               ) : (
                 <>
                   <h2 className="text-white text-xl mb-3 font-extrabold">Negotiation Active</h2>
-                  <p className="text-[#8E8E93] text-sm leading-[1.6] max-w-[600px]">
-                    Staff has been assigned. You can now negotiate terms and sign the draft.
+                  <p className="text-[#8E8E93] text-sm leading-[1.6] max-w-[600px] mb-6">
+                    Staff has been assigned. Use this secure channel to negotiate the final terms of your training program.
                   </p>
-                  <button className="bg-[#E9ED2B] text-black px-6 py-3 rounded-full font-extrabold text-sm uppercase mt-6 hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] transition-all">
-                    Open Chat Hub
-                  </button>
+                  <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
                 </>
               )}
             </div>
 
             {/* DRAFT APPROVAL CARD */}
-            {activeStepIndex >= 2 && (
+            {activeStepIndex >= 2 && agreementStatus?.status === 'pending_signature' && (
               <div className="workspace-card rounded-3xl p-8 mt-6">
                 <div className="flex justify-between items-center mb-5">
                   <span className="text-[#E9ED2B] border border-[#E9ED2B] px-2.5 py-1 rounded-md text-[11px] font-extrabold tracking-[1px]">DRAFT REVIEW</span>
@@ -255,20 +274,30 @@ export default function JourneyView({ user }) {
                 </div>
                 <div className="h-[1px] w-full bg-gradient-to-r from-white/5 to-transparent mb-6"></div>
                 
-                <p className="text-[#8E8E93] text-sm leading-[1.6]">Review the negotiation draft once both parties agree on terms.</p>
+                <h2 className="text-white text-xl mb-3 font-extrabold">Final Agreement Proposed</h2>
+                <p className="text-[#8E8E93] text-sm leading-[1.6] mb-6">
+                  Based on your negotiation, your assigned staff member has proposed the final terms. Please sign below to proceed to Final Clearance.
+                </p>
                 
                 <div className="flex justify-between items-center mt-5">
                   <div className="flex gap-5">
-                    <label className="flex items-center gap-2 text-[13px] font-semibold text-white">
-                      <input type="checkbox" disabled className="w-4 h-4 accent-[#E9ED2B]" /> Staff Signed
-                    </label>
-                    <label className="flex items-center gap-2 text-[13px] font-semibold text-white">
-                      <input type="checkbox" className="w-4 h-4 accent-[#E9ED2B]" /> Client Sign
-                    </label>
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-white bg-white/5 px-4 py-2 rounded-lg">
+                      Staff Signed: <span className={agreementStatus?.staff_confirmed ? 'text-green-400' : 'text-[#8E8E93]'}>{agreementStatus?.staff_confirmed ? '✓' : 'Pending'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-white bg-white/5 px-4 py-2 rounded-lg">
+                      You Signed: <span className={agreementStatus?.client_confirmed ? 'text-green-400' : 'text-[#8E8E93]'}>{agreementStatus?.client_confirmed ? '✓' : 'Pending'}</span>
+                    </div>
                   </div>
-                  <button className="bg-[#E9ED2B] text-black px-8 py-[14px] rounded-full font-extrabold text-sm uppercase transition-all duration-300 hover:-translate-y-0.5 opacity-90 hover:opacity-100">
-                    Sign Agreement
-                  </button>
+                  
+                  {!agreementStatus?.client_confirmed && (
+                    <button 
+                      onClick={handleSignAgreement}
+                      disabled={actionLoading}
+                      className="bg-[#E9ED2B] text-black px-8 py-[14px] rounded-full font-extrabold text-sm uppercase transition-all duration-300 hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] opacity-90 hover:opacity-100 disabled:opacity-50"
+                    >
+                      {actionLoading ? 'Processing...' : 'Sign Agreement'}
+                    </button>
+                  )}
                 </div>
               </div>
             )}

@@ -111,6 +111,8 @@ model training_requests {
   expected_information                              String
   ceo_name                                          String               @db.VarChar(100)
   proposed_training_date                            DateTime?            @db.Date
+  proposed_end_date                                 DateTime?            @db.Date
+  predefined_program_id                             String?              @db.Uuid
   attachment_path                                   String?
   rejection_reason                                  String?
   decision_submitted_at                             DateTime?            @db.Timestamp(6)
@@ -124,11 +126,27 @@ model training_requests {
   users_training_requests_director_idTousers        users?               @relation("training_requests_director_idTousers", fields: [director_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
   users_training_requests_program_manager_idTousers users?               @relation("training_requests_program_manager_idTousers", fields: [program_manager_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
   users_training_requests_staff_idTousers           users?               @relation("training_requests_staff_idTousers", fields: [staff_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  predefined_programs                               predefined_programs? @relation(fields: [predefined_program_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([client_id], map: "idx_training_requests_client_id")
   @@index([director_id], map: "idx_training_requests_director_id")
   @@index([program_manager_id], map: "idx_training_requests_program_manager_id")
   @@index([staff_id], map: "idx_training_requests_staff_id")
+  @@index([predefined_program_id], map: "idx_training_requests_predefined_program_id")
+}
+
+model predefined_programs {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title             String              @unique @db.VarChar(255)
+  field             String              @db.VarChar(255)
+  goal              String
+  standard_duration String              @db.VarChar(100)
+  syllabus_summary  String?
+  is_active         Boolean?            @default(true)
+  created_at        DateTime?           @default(now()) @db.Timestamp(6)
+  training_requests training_requests[]
+
+  @@index([is_active], map: "idx_predefined_programs_is_active")
 }
 
 model user_role_history {

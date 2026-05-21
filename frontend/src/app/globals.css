@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
 
 @theme {
   --color-canvas: #0F0F11;
@@ -9,6 +10,14 @@
   --color-text-muted: #8E8E93;
   --color-text-dark: #000000;
   --color-border-subtle: rgba(255, 255, 255, 0.08);
+  
+  /* New Luxury Branding Colors */
+  --color-brand-navy: #0f172a;
+  --color-brand-light: #f8f9fa;
+  --color-brand-accent: #1e293b;
+
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: '"Playfair Display"', serif;
 }
 
 @layer base {
@@ -25,8 +34,7 @@
   }
 
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-main);
+    /* No global background — each page manages its own */
     font-family: inherit;
     -webkit-font-smoothing: antialiased;
   }
@@ -51,5 +59,37 @@
     pointer-events: none;
     mix-blend-mode: screen;
     z-index: 0;
+  }
+
+  /* Landing Page Styles */
+  .hero-overlay {
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.6) 100%), 
+                url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center;
+  }
+  .glass-nav {
+    background: rgba(255, 255, 255, 0.97);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .course-card {
+    transition: all 0.3s ease;
+  }
+  .course-card:hover {
+    box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+    transform: translateY(-5px);
+  }
+  .btn-outline {
+    border: 1px solid var(--color-brand-navy);
+    color: var(--color-brand-navy);
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.05em;
+  }
+  .btn-outline:hover {
+    background-color: var(--color-brand-navy);
+    color: white;
   }
 }

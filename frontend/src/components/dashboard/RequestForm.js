@@ -1,10 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
 
-export default function RequestForm({ onFormSuccess }) {
+// Same static catalog used on the landing page — for pre-filling
+const STATIC_PROGRAMS = [
+  { id: 1, field: 'GIS', title: 'Advanced GIS & Land Use Mapping', goal: 'Training in Geographic Information Systems for structural planning, data analysis, and city infrastructure tracking.', standard_duration: '5 Days' },
+  { id: 2, field: 'Remote Sensing', title: 'Remote Sensing Data Processing', goal: 'Satellite image analysis for agricultural evaluation, environmental changes, and disaster risk assessment.', standard_duration: '5 Days' },
+  { id: 3, field: 'GNSS', title: 'GNSS Data Collection & Processing', goal: 'Technical usage of Global Navigation Satellite Systems and CORS networks for high-precision land surveying.', standard_duration: '5 Days' },
+  { id: 4, field: 'Photogrammetry', title: 'Drone & Aerial Photogrammetry', goal: 'End-to-end UAV flight planning, aerial data capture, and 3D point cloud generation for topographic surveys.', standard_duration: '5 Days' },
+  { id: 5, field: 'Space Technology', title: 'Space Technology & Earth Observation', goal: 'Introduction to satellite systems, orbital mechanics, and practical earth observation applications for government agencies.', standard_duration: '5 Days' },
+  { id: 6, field: 'Surveying', title: 'Digital Land Surveying & Cadastral Mapping', goal: 'Modern total station operations, field data collection, and digital cadastral system integration for land administration.', standard_duration: '5 Days' },
+];
+
+export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
+  const [prefilledProgram, setPrefilledProgram] = useState(null);
 
   const [formData, setFormData] = useState({
     organization_name: '',
@@ -17,6 +28,22 @@ export default function RequestForm({ onFormSuccess }) {
     expected_information: '',
     attachment: null
   });
+
+  // Pre-fill form when coming from a Quick Apply click
+  useEffect(() => {
+    if (!prefilledProgramId) return;
+    const id = parseInt(prefilledProgramId, 10);
+    const found = STATIC_PROGRAMS.find(p => p.id === id);
+    if (found) {
+      setPrefilledProgram(found);
+      setFormData(prev => ({
+        ...prev,
+        training_field: found.title,
+        training_duration: found.standard_duration,
+        training_goal: found.goal,
+      }));
+    }
+  }, [prefilledProgramId]);
 
   const handleInputChange = (e) => {
     const { name, value, files } = e.target;
@@ -45,16 +72,14 @@ export default function RequestForm({ onFormSuccess }) {
         method: 'POST',
         body: payload
       });
-      setSuccessMsg("Your request has been initialized successfully!");
+      setSuccessMsg("Your training request has been submitted successfully. We will review and contact you shortly.");
       setFormData({
         organization_name: '', ceo_name: '', training_field: '', training_duration: '',
         trainee_count: '', training_goal: '', expected_information: '', proposed_training_date: '', attachment: null
       });
-      
-      // Optional callback to refresh a list or redirect if passed from parent
+      setPrefilledProgram(null);
       if (onFormSuccess) onFormSuccess();
-      
-      setTimeout(() => setSuccessMsg(null), 5000);
+      setTimeout(() => setSuccessMsg(null), 6000);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -62,164 +87,218 @@ export default function RequestForm({ onFormSuccess }) {
     }
   };
 
+  // ── Shared input class (luxury white style)
+  const inputClass = "w-full bg-white border border-gray-200 text-[#0f172a] px-5 py-4 text-sm outline-none focus:border-[#0f172a] transition-colors placeholder-gray-300 font-sans";
+  const labelClass = "block text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2";
+
   return (
-    <div className="flex flex-col items-center flex-1 w-full px-5 py-10">
-      
-      <div className="text-center mb-10">
-        <h1 className="text-[40px] font-black tracking-[-1px] text-white mb-2">Initialize Program</h1>
-        <p className="text-[#8E8E93] text-[15px]">Submit your training requirements to begin the negotiation protocol.</p>
+    <div className="min-h-full w-full bg-[#f8f9fa] font-sans text-[#0f172a]">
+
+      {/* ── Page Header ── */}
+      <div className="border-b border-gray-200 bg-white px-10 py-8">
+        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[3px] mb-2">Client Portal</p>
+        <h1 className="font-serif text-4xl text-[#0f172a] font-semibold leading-tight">
+          Submit a Training Request
+        </h1>
+        <p className="text-gray-400 font-light mt-2 text-sm">
+          Complete the form below to initiate your program application.
+        </p>
       </div>
 
-      <div className="workspace-card rounded-[24px] p-10 w-full max-w-[750px]">
-        
-        {error && (
-          <div className="mb-6 p-4 rounded-xl flex items-center gap-3 bg-red-500/10 border border-red-500/20 text-red-400">
-            <p className="text-[14px] font-bold">{error}</p>
+      <div className="max-w-4xl mx-auto px-6 py-12">
+
+        {/* Quick Apply Banner */}
+        {prefilledProgram && (
+          <div className="mb-8 border border-[#0f172a]/10 bg-white px-6 py-5 flex items-start gap-5 shadow-sm">
+            <div className="w-1 self-stretch bg-[#0f172a] shrink-0" />
+            <div>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Quick Apply — Selected Program</p>
+              <p className="text-[#0f172a] font-serif text-xl font-semibold">{prefilledProgram.title}</p>
+              <p className="text-gray-400 text-sm font-light mt-1">Key fields have been pre-filled from the catalog. You may edit them freely.</p>
+            </div>
           </div>
         )}
 
+        {/* Success Message */}
         {successMsg && (
-          <div className="mb-6 p-4 rounded-xl flex items-center gap-3 bg-[#E9ED2B]/10 border border-[#E9ED2B]/30 text-[#E9ED2B]">
-            <div className="w-2 h-2 rounded-full bg-[#E9ED2B] shadow-[0_0_8px_currentColor]" />
-            <p className="text-[14px] font-bold">{successMsg}</p>
+          <div className="mb-8 border border-green-200 bg-green-50 px-6 py-5 flex items-start gap-4">
+            <svg className="w-5 h-5 text-green-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            <p className="text-green-700 text-sm font-medium">{successMsg}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-2 gap-6">
-            
-            {/* Company Block */}
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Company Name</label>
-              <input 
-                required
-                name="organization_name"
-                value={formData.organization_name}
-                onChange={handleInputChange}
-                type="text" 
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30" 
-                placeholder="Acme Corp" 
-              />
-            </div>
+        {/* Error Message */}
+        {error && (
+          <div className="mb-8 border border-red-200 bg-red-50 px-6 py-5">
+            <p className="text-red-600 text-sm font-medium">{error}</p>
+          </div>
+        )}
 
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">CEO Name</label>
-              <input 
-                required
-                name="ceo_name"
-                value={formData.ceo_name}
-                onChange={handleInputChange}
-                type="text" 
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30" 
-                placeholder="Jane Doe" 
-              />
-            </div>
+        {/* ── Form ── */}
+        <form onSubmit={handleSubmit} className="space-y-0">
 
-            {/* Program Block */}
-            <div className="col-span-2">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Training Field</label>
-              <input 
-                required
-                name="training_field"
-                value={formData.training_field}
-                onChange={handleInputChange}
-                type="text" 
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30" 
-                placeholder="e.g. Cyber Security, Management" 
-              />
-            </div>
-
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Duration</label>
-              <input 
-                required
-                name="training_duration"
-                value={formData.training_duration}
-                onChange={handleInputChange}
-                type="text" 
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30" 
-                placeholder="e.g. 3 Days" 
-              />
-            </div>
-
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Trainees</label>
-              <input 
-                required
-                name="trainee_count"
-                value={formData.trainee_count}
-                onChange={handleInputChange}
-                type="number" min="1"
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30" 
-                placeholder="10" 
-              />
-            </div>
-
-            {/* Timeline & Files */}
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Proposed Date</label>
-              <input 
-                type="date" 
-                name="proposed_training_date"
-                value={formData.proposed_training_date}
-                onChange={handleInputChange}
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] [color-scheme:dark]" 
-              />
-            </div>
-
-            <div className="col-span-1">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Training Proposal (Optional)</label>
-              <div className="relative border-2 border-dashed border-white/10 rounded-xl p-4 text-center bg-[#111114] transition-all duration-200 hover:border-[#E9ED2B] hover:bg-[#e9ed2b05]">
-                <input 
-                  type="file" 
-                  name="attachment"
-                  accept=".pdf,.doc,.docx"
+          {/* Section 1: Organization */}
+          <div className="bg-white border border-gray-200 p-8 mb-6">
+            <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-6 pb-4 border-b border-gray-100">
+              1. Organization Details
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className={labelClass}>Organization / Company Name</label>
+                <input
+                  required
+                  name="organization_name"
+                  value={formData.organization_name}
                   onChange={handleInputChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  type="text"
+                  className={inputClass}
+                  placeholder="e.g. Ethiopian Mapping Agency"
                 />
-                <p className="text-[13px] font-semibold text-white mt-1">
-                  {formData.attachment ? formData.attachment.name : 'Click or drop PDF/DOCX'}
-                </p>
+              </div>
+              <div>
+                <label className={labelClass}>CEO / Director Name</label>
+                <input
+                  required
+                  name="ceo_name"
+                  value={formData.ceo_name}
+                  onChange={handleInputChange}
+                  type="text"
+                  className={inputClass}
+                  placeholder="e.g. Dr. Abebe Girma"
+                />
               </div>
             </div>
-
-            {/* Deep Dive */}
-            <div className="col-span-2">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Reason for Training</label>
-              <textarea 
-                required
-                name="training_goal"
-                value={formData.training_goal}
-                onChange={handleInputChange}
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30 min-h-[100px] resize-y" 
-                placeholder="Why does your team need this training?"
-              ></textarea>
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-[11px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Specific Topics / Expected Information</label>
-              <textarea 
-                required
-                name="expected_information"
-                value={formData.expected_information}
-                onChange={handleInputChange}
-                className="w-full bg-[#111114] border border-white/10 text-white p-4 rounded-xl text-[14px] transition-all duration-200 outline-none focus:border-[#E9ED2B] focus:shadow-[0_0_0_1px_rgba(233,237,43,0.5)] placeholder-white/30 min-h-[100px] resize-y" 
-                placeholder="What exactly do you want to learn?"
-              ></textarea>
-            </div>
-
           </div>
 
-          <button 
-            type="submit" 
+          {/* Section 2: Program */}
+          <div className="bg-white border border-gray-200 p-8 mb-6">
+            <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-6 pb-4 border-b border-gray-100">
+              2. Training Program
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="md:col-span-2">
+                <label className={labelClass}>Training Field / Program Title</label>
+                <input
+                  required
+                  name="training_field"
+                  value={formData.training_field}
+                  onChange={handleInputChange}
+                  type="text"
+                  className={inputClass}
+                  placeholder="e.g. Advanced GIS & Land Use Mapping"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Requested Duration</label>
+                <input
+                  required
+                  name="training_duration"
+                  value={formData.training_duration}
+                  onChange={handleInputChange}
+                  type="text"
+                  className={inputClass}
+                  placeholder="e.g. 5 Days"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Number of Trainees</label>
+                <input
+                  required
+                  name="trainee_count"
+                  value={formData.trainee_count}
+                  onChange={handleInputChange}
+                  type="number"
+                  min="1"
+                  className={inputClass}
+                  placeholder="e.g. 20"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Proposed Start Date</label>
+                <input
+                  type="date"
+                  name="proposed_training_date"
+                  value={formData.proposed_training_date}
+                  onChange={handleInputChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-300">(Optional)</span></label>
+                <div className="relative border border-dashed border-gray-200 bg-[#f8f9fa] hover:border-[#0f172a] transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    name="attachment"
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleInputChange}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <div className="flex items-center gap-3 px-5 py-4">
+                    <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                    </svg>
+                    <p className="text-sm text-gray-400">
+                      {formData.attachment ? (
+                        <span className="text-[#0f172a] font-medium">{formData.attachment.name}</span>
+                      ) : 'Click to attach PDF or DOCX'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Goals */}
+          <div className="bg-white border border-gray-200 p-8 mb-8">
+            <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-6 pb-4 border-b border-gray-100">
+              3. Training Objectives
+            </h2>
+            <div className="space-y-6">
+              <div>
+                <label className={labelClass}>Reason for Training / Goal</label>
+                <textarea
+                  required
+                  name="training_goal"
+                  value={formData.training_goal}
+                  onChange={handleInputChange}
+                  className={`${inputClass} min-h-[110px] resize-y`}
+                  placeholder="Why does your organization need this training? What problem are you solving?"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Specific Topics & Expected Outcomes</label>
+                <textarea
+                  required
+                  name="expected_information"
+                  value={formData.expected_information}
+                  onChange={handleInputChange}
+                  className={`${inputClass} min-h-[110px] resize-y`}
+                  placeholder="What specific skills, tools, or knowledge should participants gain from this program?"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
             disabled={submitting}
-            className="w-full bg-[#E9ED2B] text-black p-[18px] rounded-xl border-none mt-8 text-[15px] font-extrabold transition-all duration-300 uppercase tracking-[1px] disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(233,237,43,0.2)]"
+            className="w-full bg-[#0f172a] text-white py-5 text-xs font-bold uppercase tracking-[2px] hover:bg-[#1e293b] transition-colors duration-300 disabled:opacity-60 flex items-center justify-center gap-3"
           >
-            {submitting ? 'Initializing...' : 'Submit Request'}
+            {submitting ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Submitting Request...
+              </>
+            ) : (
+              'Submit Training Request  →'
+            )}
           </button>
+
         </form>
       </div>
-
     </div>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { handleFetch } from '@/lib/api';
+import { Suspense } from 'react';
 
 // Cyber Stealth Components
 import CyberHeader from '@/components/dashboard/CyberHeader';
@@ -14,10 +15,12 @@ import StaffWorkspace from '@/components/dashboard/StaffWorkspace';
 import RosterPanel from '@/components/dashboard/RosterPanel';
 import ForcePasswordChangeOverlay from '@/components/dashboard/ForcePasswordChangeOverlay';
 
-export default function Dashboard() {
+function DashboardInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [prefilledProgram, setPrefilledProgram] = useState(null);
   
   // Default to the journey view as the main dashboard focus
   const [activeTab, setActiveTab] = useState('journey'); 
@@ -26,7 +29,17 @@ export default function Dashboard() {
     try {
       const data = await handleFetch('/me');
       setUser(data);
-      if (data.role === 'director' || data.role === 'admin') {
+
+      // Check URL params for Quick Apply redirect from landing page
+      const tabParam = searchParams.get('tab');
+      const programParam = searchParams.get('program');
+
+      if (tabParam === 'new_request' && data.role === 'client') {
+        setActiveTab('new_request');
+        if (programParam) {
+          setPrefilledProgram(programParam);
+        }
+      } else if (data.role === 'director' || data.role === 'admin') {
         setActiveTab('inbox');
       } else if (data.role === 'program_manager') {
         setActiveTab('pm_assign');
@@ -46,8 +59,8 @@ export default function Dashboard() {
   }, [router]);
 
   if (loading || !user) return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F0F11]">
-      <div className="w-11 h-11 border-[3px] border-white/10 border-t-[#E9ED2B] rounded-full animate-spin" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#f8f9fa]">
+      <div className="w-10 h-10 border-[3px] border-[#0f172a]/10 border-t-[#0f172a] rounded-full animate-spin" />
     </div>
   );
 
@@ -60,20 +73,16 @@ export default function Dashboard() {
         />
       )}
       
-      {/* ── Full-screen app shell with Cyber Stealth theme ── */}
-      <div className="fixed inset-0 z-10 flex flex-col font-sans bg-[#0F0F11] overflow-hidden text-white selection:bg-[#E9ED2B] selection:text-black">
+      {/* ── Full-screen app shell with Luxury White theme ── */}
+      <div className="fixed inset-0 z-10 flex flex-col font-sans bg-[#f8f9fa] overflow-hidden text-[#0f172a]">
         
-        {/* Ambient Glows */}
-        <div className="ambient-glow glow-top-right"></div>
-        <div className="ambient-glow glow-bottom-left"></div>
-
-        {/* ══ HEADER (Floating No-Fluff Nav) ══ */}
+        {/* ══ HEADER (Clean White Nav) ══ */}
         <CyberHeader activeTab={activeTab} setActiveTab={setActiveTab} user={user} />
 
         {/* ══ MAIN CANVAS ══ */}
         <main className="flex-1 overflow-y-auto w-full max-w-[1400px] mx-auto px-10">
           {activeTab === 'journey' && <JourneyView user={user} />}
-          {activeTab === 'new_request' && <RequestForm user={user} />}
+          {activeTab === 'new_request' && <RequestForm user={user} prefilledProgramId={prefilledProgram} />}
           {activeTab === 'inbox' && <DirectorInbox user={user} isArchive={false} />}
           {activeTab === 'history' && <DirectorInbox user={user} isArchive={true} />}
           {activeTab === 'roster' && <RosterPanel user={user} />}
@@ -82,5 +91,17 @@ export default function Dashboard() {
         </main>
       </div>
     </>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense fallback={
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#f8f9fa]">
+        <div className="w-10 h-10 border-[3px] border-[#0f172a]/10 border-t-[#0f172a] rounded-full animate-spin" />
+      </div>
+    }>
+      <DashboardInner />
+    </Suspense>
   );
 }

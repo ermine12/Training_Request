@@ -24,7 +24,19 @@ const createRequestSchema = z.object({
   proposed_training_date: z.string().optional()
     .transform((str) => (str ? new Date(str) : null))
     .refine(futureDateRefinement, { message: "Proposed training date must be at least 7 days in the future" }),
+  proposed_end_date: z.string().optional()
+    .transform((str) => (str ? new Date(str) : null))
+    .refine(futureDateRefinement, { message: "Proposed end date must be at least 7 days in the future" }),
+  predefined_program_id: z.string().uuid().optional(),
   attachment_path: z.string().optional()
+}).refine((data) => {
+  if (data.proposed_training_date && data.proposed_end_date) {
+    return data.proposed_end_date >= data.proposed_training_date;
+  }
+  return true;
+}, {
+  message: "End date must be after start date",
+  path: ["proposed_end_date"]
 });
 
 // ---------------------------------------------------------------------

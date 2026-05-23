@@ -32,12 +32,21 @@ const createRequestSchema = z.object({
   attachment_path: z.string().optional()
 }).refine((data) => {
   if (data.proposed_training_date && data.proposed_end_date) {
-    return data.proposed_end_date >= data.proposed_training_date;
+    if (data.proposed_end_date < data.proposed_training_date) return false;
   }
   return true;
 }, {
   message: "End date must be after start date",
   path: ["proposed_end_date"]
+}).refine((data) => {
+  // If it's a custom request (no predefined program), the proposal file is mandatory
+  if (!data.predefined_program_id && !data.attachment_path) {
+    return false;
+  }
+  return true;
+}, {
+  message: "A proposal document is mandatory for custom training requests",
+  path: ["attachment_path"]
 });
 
 // ---------------------------------------------------------------------

@@ -86,8 +86,9 @@ function DashboardInner() {
         <main className="flex-1 overflow-y-auto w-full max-w-[1400px] mx-auto px-10">
           {activeTab === 'journey' && <JourneyView user={user} />}
           {activeTab === 'new_request' && <RequestForm user={user} prefilledProgramId={prefilledProgram} />}
-          {activeTab === 'inbox' && <DirectorInbox user={user} isArchive={false} />}
-          {activeTab === 'history' && <DirectorInbox user={user} isArchive={true} />}
+          {activeTab === 'inbox' && <DirectorInbox user={user} activeTab={activeTab} />}
+          {activeTab === 'director_active' && <DirectorInbox user={user} activeTab={activeTab} />}
+          {activeTab === 'history' && <DirectorInbox user={user} activeTab={activeTab} />}
           {activeTab === 'director_escalations' && <DirectorEscalationPanel user={user} />}
           {activeTab === 'analytics' && <AnalyticsDashboard user={user} />}
           {activeTab === 'admin_programs' && <AdminProgramsPanel user={user} />}

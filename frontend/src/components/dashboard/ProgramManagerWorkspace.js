@@ -15,6 +15,7 @@ export default function ProgramManagerWorkspace({ user, activeTab }) {
   const [pmComment, setPmComment] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
+  const [milestones, setMilestones] = useState([]);
 
   const fetchWorkspaceData = async () => {
     try {
@@ -73,6 +74,19 @@ export default function ProgramManagerWorkspace({ user, activeTab }) {
     fetchWorkspaceData();
     setSelectedReqId(null); // reset selection on tab change
   }, [activeTab]);
+
+  // Fetch milestones when a request is selected
+  useEffect(() => {
+    if (selectedReqId) {
+      handleFetch(`/negotiation/${selectedReqId}/milestones`)
+        .then(res => {
+          if (res.milestones) setMilestones(res.milestones);
+        })
+        .catch(err => console.error("Milestones error", err));
+    } else {
+      setMilestones([]);
+    }
+  }, [selectedReqId]);
 
   const handleAssignStaff = async () => {
     if (!selectedStaff) {
@@ -444,9 +458,33 @@ export default function ProgramManagerWorkspace({ user, activeTab }) {
                     <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
                     Negotiation Active
                   </h3>
-                  <p className="text-[#8E8E93] text-[13px]">
-                    This request is currently being negotiated between the assigned staff and the client. Awaiting signed agreement.
+                  <p className="text-[#8E8E93] text-[13px] mb-6">
+                    This request is currently being negotiated between the assigned staff and the client.
                   </p>
+                  
+                  {/* Milestones Stepper Display */}
+                  <div className="bg-[#111114] border border-white/5 rounded-xl p-6">
+                    <h4 className="text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px] mb-4">Milestone Progress</h4>
+                    <div className="flex flex-col gap-4">
+                      {milestones.length === 0 ? (
+                        <p className="text-white/40 text-[12px] italic">No milestones seeded yet.</p>
+                      ) : (
+                        milestones.map(m => (
+                          <div key={m.milestone_id} className="flex items-center gap-3">
+                            <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${m.status === 'agreed' ? 'border-green-500 bg-green-500/20' : 'border-[#8E8E93]'}`}>
+                              {m.status === 'agreed' && <div className="w-2 h-2 rounded-full bg-green-500" />}
+                            </div>
+                            <span className={`text-[14px] font-bold ${m.status === 'agreed' ? 'text-white' : 'text-[#8E8E93]'}`}>
+                              {m.title}
+                            </span>
+                            <span className="ml-auto text-[10px] font-extrabold uppercase tracking-wider text-white/40">
+                              {m.status === 'agreed' ? '✓ Agreed' : 'Pending'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
                 </>
               )}
 

@@ -40,6 +40,7 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
         ) : (user?.role === 'director' || user?.role === 'admin') ? (
           <>
             <button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Pending Inbox</button>
+            <button onClick={() => setActiveTab('director_active')} className={getTabClass('director_active')}>Active Missions</button>
             <button onClick={() => setActiveTab('history')} className={getTabClass('history')}>Archive</button>
             <button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button>
             <button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button>

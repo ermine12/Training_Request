@@ -8,6 +8,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
   const [error, setError] = useState(null);
   
   const [selectedReqId, setSelectedReqId] = useState(null);
+  const [selectedPM, setSelectedPM] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);

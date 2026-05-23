@@ -38,16 +38,9 @@ const createRequestSchema = z.object({
 }, {
   message: "End date must be after start date",
   path: ["proposed_end_date"]
-}).refine((data) => {
-  // If it's a custom request (no predefined program), the proposal file is mandatory
-  if (!data.predefined_program_id && !data.attachment_path) {
-    return false;
-  }
-  return true;
-}, {
-  message: "A proposal document is mandatory for custom training requests",
-  path: ["attachment_path"]
 });
+// Note: attachment_path (file upload) is validated separately by Multer in the route handler
+// because Multer processes the file AFTER Zod schema validation runs.
 
 // ---------------------------------------------------------------------
 // Schema for Director review (approve / reject)

@@ -242,37 +242,40 @@ export default function StaffWorkspace({ user, activeTab }) {
               <div className="flex flex-col flex-1 min-h-0 bg-[#0F0F11] border border-white/10 rounded-2xl overflow-hidden relative">
                 
                 {/* MILESTONES STEPPER & ESCALATION */}
-                <div className="p-4 border-b border-white/10 bg-[#111114] flex justify-between items-center">
-                  <div className="flex gap-4">
-                    {milestones.map(m => (
+                <div className="p-4 border-b border-white/10 bg-[#111114] flex flex-col gap-4">
+                  <div className="flex justify-between items-start gap-4">
+                    <div className="flex flex-wrap gap-2 flex-1">
+                      {milestones.map(m => (
+                        <button 
+                          key={m.milestone_id}
+                          onClick={() => toggleMilestone(m.milestone_id, m.status)}
+                          className={`px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider border transition-colors ${m.status === 'agreed' ? 'bg-[#E9ED2B] text-black border-[#E9ED2B]' : 'bg-transparent text-white/40 border-white/20 hover:border-white/50'}`}
+                        >
+                          {m.title}: {m.status === 'agreed' ? '✓' : 'Pending'}
+                        </button>
+                      ))}
+                    </div>
+                    
+                    <div className="flex flex-col gap-2 shrink-0">
                       <button 
-                        key={m.milestone_id}
-                        onClick={() => toggleMilestone(m.milestone_id, m.status)}
-                        className={`px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider border transition-colors ${m.status === 'agreed' ? 'bg-[#E9ED2B] text-black border-[#E9ED2B]' : 'bg-transparent text-white/40 border-white/20 hover:border-white/50'}`}
+                        onClick={() => setShowRejectionModal(true)}
+                        className="text-xs text-red-500 hover:text-red-400 font-bold uppercase tracking-wider text-right"
                       >
-                        {m.title}: {m.status === 'agreed' ? '✓' : 'Pending'}
+                        Reject / Escalate
                       </button>
-                    ))}
+                      <button 
+                        onClick={handleProposeAgreement}
+                        disabled={actionLoading}
+                        className="bg-[#E9ED2B] text-black px-4 py-2 rounded font-extrabold uppercase text-[10px] tracking-wider hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] transition-all disabled:opacity-50"
+                      >
+                        {actionLoading ? '...' : 'Propose Agreement'}
+                      </button>
+                    </div>
                   </div>
-                  <button 
-                    onClick={() => setShowRejectionModal(true)}
-                    className="text-xs text-red-500 hover:text-red-400 font-bold uppercase tracking-wider"
-                  >
-                    Reject / Escalate
-                  </button>
                 </div>
 
-                <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
-                
-                {/* Float Action Button over the chat */}
-                <div className="absolute bottom-20 right-4 z-10">
-                  <button 
-                    onClick={handleProposeAgreement}
-                    disabled={actionLoading}
-                    className="bg-[#E9ED2B] text-black px-6 py-2 rounded-xl font-extrabold uppercase text-[12px] tracking-wider hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] transition-all disabled:opacity-50"
-                  >
-                    {actionLoading ? '...' : 'Propose Agreement'}
-                  </button>
+                <div className="flex-1 overflow-hidden">
+                  <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
                 </div>
               </div>
             )}

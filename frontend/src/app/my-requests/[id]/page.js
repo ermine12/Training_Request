@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import PublicNav from '@/components/public/PublicNav';
+import ChatHub from '@/components/dashboard/ChatHub';
 import { handleFetch } from '@/lib/api';
 
 export default function RequestDetailPage() {
@@ -12,6 +13,7 @@ export default function RequestDetailPage() {
   const id = params.id;
 
   const [request, setRequest] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
   const [milestones, setMilestones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -25,6 +27,9 @@ export default function RequestDetailPage() {
 
     const fetchRequest = async () => {
       try {
+        const userRes = await handleFetch('/auth/me');
+        setCurrentUser(userRes.user);
+
         // The /requests endpoint returns an array of all requests. 
         // For simplicity, we fetch all and find the one we need.
         const data = await handleFetch('/requests');
@@ -244,6 +249,15 @@ export default function RequestDetailPage() {
                       Review & Sign Document
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* Chat Hub during negotiation */}
+              {(currentIndex === 3 || currentIndex === 4) && currentUser && (
+                <div className="bg-white border border-gray-200 p-8">
+                  <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Negotiation Channel</h2>
+                  <p className="text-sm text-gray-500 mb-6">Communicate directly with your assigned staff member to finalize details.</p>
+                  <ChatHub requestId={id} currentUserId={currentUser.user_id} />
                 </div>
               )}
 

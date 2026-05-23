@@ -12,7 +12,8 @@ export const handleFetch = async (endpoint, options = {}) => {
   
 
   // Only set Content-Type to JSON if we're not sending a file (FormData)
-  if (!(options.body instanceof FormData)) {
+  const isFormData = options.body instanceof FormData || (options.body && typeof options.body.append === 'function');
+  if (!isFormData) {
     headers['Content-Type'] = 'application/json';
   }
 

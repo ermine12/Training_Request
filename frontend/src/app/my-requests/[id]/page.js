@@ -15,6 +15,7 @@ export default function RequestDetailPage() {
   const [request, setRequest] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [milestones, setMilestones] = useState([]);
+  const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -47,6 +48,11 @@ export default function RequestDetailPage() {
           const mData = await handleFetch(`/negotiation/${id}/milestones`);
           if (mData.milestones) setMilestones(mData.milestones);
         } catch (e) { console.error("Failed to fetch milestones", e); }
+
+        try {
+          const agrData = await handleFetch(`/agreements/${id}`);
+          if (agrData.agreement) setAgreement(agrData.agreement);
+        } catch (e) { console.error("Failed to fetch agreement", e); }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -81,7 +87,10 @@ export default function RequestDetailPage() {
     }
   };
 
-  const currentIndex = getStageIndex(request);
+  let currentIndex = getStageIndex(request);
+  if (agreement && agreement.status === 'pending_signature') {
+    currentIndex = 4;
+  }
 
   const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
     let circleClass = "w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 bg-white font-bold transition-all z-10 relative ";
@@ -261,7 +270,18 @@ export default function RequestDetailPage() {
                   <div>
                     <h3 className="font-bold text-green-900 mb-2">Training Agreement is Ready</h3>
                     <p className="text-green-800 text-sm mb-4">Your final training agreement has been drafted and is ready for signature.</p>
-                    <button className="bg-green-700 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-green-800 transition-colors">
+                    <button 
+                      onClick={async () => {
+                        try {
+                          await handleFetch(`/agreements/${id}/sign`, { method: 'POST' });
+                          alert('Agreement signed successfully!');
+                          window.location.reload();
+                        } catch (err) {
+                          alert(`Error: ${err.message}`);
+                        }
+                      }}
+                      className="bg-green-700 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-green-800 transition-colors"
+                    >
                       Review & Sign Document
                     </button>
                   </div>

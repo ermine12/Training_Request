@@ -66,7 +66,7 @@ export default function ChatHub({ requestId, currentUserId }) {
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-white border-0 overflow-hidden">
+    <div className="flex flex-col h-[500px] w-full bg-white border-0 overflow-hidden">
       
       {/* Header */}
       <div className="bg-gray-50 border-b border-gray-200 p-4 flex items-center justify-between">

@@ -57,20 +57,31 @@ export default function RequestDetailPage() {
   }, [id, router]);
 
   // Determine stage progress
-  // Stages: pending (Review) -> assigned -> negotiation -> approved -> done
-  const getStageIndex = (status) => {
-    switch (status) {
-      case 'pending': return 1;
-      case 'assigned': return 2;
-      case 'negotiation': return 3;
-      case 'approved': return 4;
-      case 'completed': return 5;
-      case 'declined': return -1;
-      default: return 0;
+  const getStageIndex = (req) => {
+    if (!req) return 0;
+    if (req.status === 'declined') return -1;
+    if (req.status === 'approved') return 5;
+
+    const currentApproval = req.request_approvals?.[0];
+    if (!currentApproval) return 1;
+
+    switch (currentApproval.step) {
+      case 'director_approval': 
+      case 'program_manager_initial_review': 
+        return 1;
+      case 'staff_assignment': 
+        return 2;
+      case 'staff_client_agreement': 
+        if (currentApproval.status === 'pending') return 3;
+        return 4;
+      case 'program_manager_final_approval': 
+        return 4;
+      default: 
+        return 1;
     }
   };
 
-  const currentIndex = getStageIndex(request?.status);
+  const currentIndex = getStageIndex(request);
 
   const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
     let circleClass = "w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 bg-white font-bold transition-all z-10 relative ";

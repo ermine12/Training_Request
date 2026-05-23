@@ -239,7 +239,7 @@ export default function StaffWorkspace({ user, activeTab }) {
 
             {/* ACTION HUB based on tab */}
             {activeTab === 'staff_active' && (
-              <div className="flex flex-col flex-1 min-h-0 bg-white border border-gray-200 rounded-2xl overflow-hidden relative">
+              <div className="flex flex-col bg-white border border-gray-200 rounded-2xl relative shrink-0">
                 
                 {/* MILESTONES STEPPER & ESCALATION */}
                 <div className="p-4 border-b border-gray-200 bg-white flex flex-col gap-4">
@@ -274,7 +274,7 @@ export default function StaffWorkspace({ user, activeTab }) {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-hidden">
+                <div className="w-full">
                   <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
                 </div>
               </div>

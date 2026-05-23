@@ -27,6 +27,7 @@ const createRequestSchema = z.object({
   proposed_end_date: z.string().optional()
     .transform((str) => (str ? new Date(str) : null))
     .refine(futureDateRefinement, { message: "Proposed end date must be at least 7 days in the future" }),
+  proposed_end_time: z.string().optional(),
   predefined_program_id: z.string().uuid().optional(),
   attachment_path: z.string().optional()
 }).refine((data) => {
@@ -45,12 +46,11 @@ const createRequestSchema = z.object({
 const directorReviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
   rejection_reason: z.string().min(1).optional(),
-  // UUID of the chosen Program Manager (required on approval)
+  // UUID of the chosen Program Manager (no longer required on approval, PM is auto-assigned)
   program_manager_id: z.string().uuid().optional()
 }).refine((data) => {
-  // When rejecting we need a reason; when approving we need a PM ID
+  // When rejecting we need a reason
   if (data.action === 'reject') return !!data.rejection_reason;
-  if (data.action === 'approve') return !!data.program_manager_id;
   return true;
 }, {
   message: "Missing required field for the selected action",

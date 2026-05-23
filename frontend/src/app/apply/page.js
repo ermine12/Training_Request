@@ -6,14 +6,7 @@ import Link from 'next/link';
 import PublicNav from '@/components/public/PublicNav';
 import { handleFetch } from '@/lib/api';
 
-const STATIC_PROGRAMS = [
-  { id: 1, field: 'GIS', title: 'Advanced GIS & Land Use Mapping', goal: 'Training in Geographic Information Systems for structural planning, data analysis, and city infrastructure tracking.', standard_duration: '5 Days' },
-  { id: 2, field: 'Remote Sensing', title: 'Remote Sensing Data Processing', goal: 'Satellite image analysis for agricultural evaluation, environmental changes, and disaster risk assessment.', standard_duration: '5 Days' },
-  { id: 3, field: 'GNSS', title: 'GNSS Data Collection & Processing', goal: 'Technical usage of Global Navigation Satellite Systems and CORS networks for high-precision land surveying.', standard_duration: '5 Days' },
-  { id: 4, field: 'Photogrammetry', title: 'Drone & Aerial Photogrammetry', goal: 'End-to-end UAV flight planning, aerial data capture, and 3D point cloud generation for topographic surveys.', standard_duration: '5 Days' },
-  { id: 5, field: 'Space Technology', title: 'Space Technology & Earth Observation', goal: 'Introduction to satellite systems, orbital mechanics, and practical earth observation applications for government agencies.', standard_duration: '5 Days' },
-  { id: 6, field: 'Surveying', title: 'Digital Land Surveying & Cadastral Mapping', goal: 'Modern total station operations, field data collection, and digital cadastral system integration for land administration.', standard_duration: '5 Days' },
-];
+// Programs will be fetched dynamically
 
 function ApplyForm() {
   const router = useRouter();
@@ -31,6 +24,7 @@ function ApplyForm() {
     trainee_count: '',
     proposed_training_date: '',
     proposed_end_date: '',
+    proposed_end_time: '',
     training_goal: '',
     expected_information: '',
     attachment: null,
@@ -53,20 +47,30 @@ function ApplyForm() {
     } catch {}
   }, []);
 
-  // Pre-fill form from URL param
+  // Pre-fill form from URL param dynamically
   useEffect(() => {
     if (!programId) return;
-    const id = parseInt(programId, 10);
-    const found = STATIC_PROGRAMS.find(p => p.id === id);
-    if (found) {
-      setPrefilledProgram(found);
-      setFormData(prev => ({
-        ...prev,
-        training_field: found.title,
-        training_duration: found.standard_duration,
-        training_goal: found.goal,
-      }));
-    }
+    const fetchProgram = async () => {
+      try {
+        const res = await handleFetch('/programs');
+        if (res.programs) {
+          const found = res.programs.find(p => p.id === programId);
+          if (found) {
+            setPrefilledProgram(found);
+            setFormData(prev => ({
+              ...prev,
+              training_field: found.title,
+              training_duration: found.standard_duration,
+              training_goal: found.goal,
+              predefined_program_id: found.id,
+            }));
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch programs", err);
+      }
+    };
+    fetchProgram();
   }, [programId]);
 
   const handleChange = (e) => {
@@ -177,6 +181,10 @@ function ApplyForm() {
                 <div>
                   <label className={labelClass}>Proposed End Date</label>
                   <input type="date" name="proposed_end_date" value={formData.proposed_end_date} onChange={handleChange} className={inputClass} required />
+                </div>
+                <div>
+                  <label className={labelClass}>Proposed End Time (Optional)</label>
+                  <input type="text" name="proposed_end_time" value={formData.proposed_end_time} onChange={handleChange} className={inputClass} placeholder="e.g. 5:00 PM" />
                 </div>
                 <div className="md:col-span-2">
                   <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-400 font-normal">(Required)</span></label>

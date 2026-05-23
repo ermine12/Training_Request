@@ -162,4 +162,128 @@ router.post('/users', authenticateToken, validate(createUserSchema), asyncHandle
   res.status(201).json(responseData);
 }));
 
+// ══════════════════════════════════════════════════
+// GET /api/admin/analytics — Dashboard metrics
+// ══════════════════════════════════════════════════
+router.get('/analytics', authenticateToken, asyncHandler(async (req, res) => {
+  const allowedRoles = ['admin', 'director', 'program_manager'];
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const [total, pending, negotiation, completed, declined, byMonth] = await Promise.all([
+    prisma.training_requests.count(),
+    prisma.training_requests.count({
+      where: { request_approvals: { some: { status: 'pending' } } }
+    }),
+    prisma.training_requests.count({
+      where: { request_approvals: { some: { step: 'staff_client_agreement', status: 'pending' } } }
+    }),
+    prisma.training_requests.count({
+      where: { request_approvals: { some: { step: 'program_manager_final_approval', status: 'approved' } } }
+    }),
+    prisma.training_requests.count({
+      where: { request_approvals: { some: { status: 'rejected' } } }
+    }),
+    // Requests by month (last 6 months)
+    prisma.$queryRaw`
+      SELECT 
+        TO_CHAR(created_at, 'YYYY-MM') as month,
+        COUNT(*)::int as count
+      FROM training_requests
+      WHERE created_at >= NOW() - INTERVAL '6 months'
+      GROUP BY TO_CHAR(created_at, 'YYYY-MM')
+      ORDER BY month ASC
+    `
+  ]);
+
+  res.json({
+    metrics: {
+      total,
+      pending,
+      negotiation,
+      completed,
+      declined
+    },
+    byMonth
+  });
+}));
+
+// ══════════════════════════════════════════════════
+// CRUD: /api/admin/programs — Manage predefined programs
+// ══════════════════════════════════════════════════
+
+// GET all programs (including inactive)
+router.get('/programs', authenticateToken, asyncHandler(async (req, res) => {
+  const allowedRoles = ['admin', 'director', 'program_manager'];
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const programs = await prisma.predefined_programs.findMany({
+    orderBy: { title: 'asc' }
+  });
+
+  res.json({ programs });
+}));
+
+// POST create a new program
+router.post('/programs', authenticateToken, asyncHandler(async (req, res) => {
+  const allowedRoles = ['admin', 'director', 'program_manager'];
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const { title, field, goal, standard_duration } = req.body;
+  if (!title || !field || !goal || !standard_duration) {
+    return res.status(400).json({ error: 'All fields are required: title, field, goal, standard_duration' });
+  }
+
+  const program = await prisma.predefined_programs.create({
+    data: { title, field, goal, standard_duration }
+  });
+
+  res.status(201).json({ program });
+}));
+
+// PUT update a program
+router.put('/programs/:id', authenticateToken, asyncHandler(async (req, res) => {
+  const allowedRoles = ['admin', 'director', 'program_manager'];
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const { id } = req.params;
+  const { title, field, goal, standard_duration, is_active } = req.body;
+
+  const program = await prisma.predefined_programs.update({
+    where: { id },
+    data: { 
+      ...(title !== undefined && { title }),
+      ...(field !== undefined && { field }),
+      ...(goal !== undefined && { goal }),
+      ...(standard_duration !== undefined && { standard_duration }),
+      ...(is_active !== undefined && { is_active })
+    }
+  });
+
+  res.json({ program });
+}));
+
+// DELETE (soft-delete / deactivate) a program
+router.delete('/programs/:id', authenticateToken, asyncHandler(async (req, res) => {
+  const allowedRoles = ['admin', 'director', 'program_manager'];
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const { id } = req.params;
+  await prisma.predefined_programs.update({
+    where: { id },
+    data: { is_active: false }
+  });
+
+  res.json({ message: 'Program deactivated' });
+}));
+
 module.exports = router;

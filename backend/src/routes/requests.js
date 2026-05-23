@@ -62,48 +62,61 @@ router.post('/', authenticateToken, requireRoles(['client']), upload.single('att
   }
   const validatedData = result.data;
   
-  // Get the file path if a file was uploaded
-  const attachmentPath = req.file ? req.file.path : null;
+  if (!req.file) {
+    return res.status(400).json({ error: 'Proposal attachment document is required.' });
+  }
+  const attachmentPath = req.file.path;
+
+  // Find the single PM and single Director
+  const pm = await prisma.users.findFirst({ where: { role: 'program_manager', is_active: true } });
+  const director = await prisma.users.findFirst({ where: { role: 'director', is_active: true } });
 
   const newRequest = await prisma.training_requests.create({
     data: {
       ...validatedData,
       client_id: req.user.user_id,
+      director_id: director ? director.user_id : null,
+      program_manager_id: pm ? pm.user_id : null,
       attachment_path: attachmentPath
     }
   });
 
-  // Create initial approval step (Director Approval)
+  // Create initial approval step (Either Director or PM can approve)
   await prisma.request_approvals.create({
     data: {
       request_id: newRequest.req_id,
-      step: 'director_approval',
+      step: 'director_approval', // We reuse this step for the initial review by either
       status: 'pending'
     }
   });
 
-  // Notify all Directors
-  const directors = await prisma.users.findMany({
-    where: { role: 'director', is_active: true }
+  const currentUser = await prisma.users.findUnique({
+    where: { user_id: req.user.user_id },
+    select: { first_name: true, last_name: true }
   });
 
-  if (directors.length > 0) {
-    // Fetch current user details to get the name
-    const currentUser = await prisma.users.findUnique({
-      where: { user_id: req.user.user_id },
-      select: { first_name: true, last_name: true }
-    });
+  const notifications = [];
+  const message = `A new training request has been submitted by ${currentUser.first_name} ${currentUser.last_name} for ${validatedData.organization_name}.`;
 
-    const notificationData = directors.map(dir => ({
-      user_id: dir.user_id,
+  if (director) {
+    notifications.push({
+      user_id: director.user_id,
       request_id: newRequest.req_id,
       title: 'New Training Request',
-      message: `A new training request has been submitted by ${currentUser.first_name} ${currentUser.last_name} for ${validatedData.organization_name}.`
-    }));
-
-    await prisma.notifications.createMany({
-      data: notificationData
+      message
     });
+  }
+  if (pm) {
+    notifications.push({
+      user_id: pm.user_id,
+      request_id: newRequest.req_id,
+      title: 'New Training Request',
+      message
+    });
+  }
+
+  if (notifications.length > 0) {
+    await prisma.notifications.createMany({ data: notifications });
   }
 
   res.status(201).json({
@@ -154,15 +167,10 @@ router.get('/:id/download', authenticateToken, asyncHandler(async (req, res) => 
   res.download(absolutePath);
 }));
 
-// POST /api/requests/:id/director-review - Approve or Reject a request
-router.post('/:id/director-review', authenticateToken, requireRoles(['director', 'admin']), asyncHandler(async (req, res) => {
+// POST /api/requests/:id/director-review - Approve or Reject a request (By Director OR PM)
+router.post('/:id/director-review', authenticateToken, requireRoles(['director', 'program_manager', 'admin']), asyncHandler(async (req, res) => {
   const { id } = req.params;
-  // Validate input with Zod schema
-  const validated = directorReviewSchema.safeParse(req.body);
-  if (!validated.success) {
-    return res.status(400).json({ error: validated.error.errors.map(e => e.message).join(', ') });
-  }
-  const { action, rejection_reason, program_manager_id } = validated.data;
+  const { action, rejection_reason } = req.body;
   const user_id = req.user.user_id;
 
   if (!['approve', 'reject'].includes(action)) {
@@ -173,28 +181,18 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
     return res.status(400).json({ error: "Rejection reason is required" });
   }
 
-  if (action === 'approve' && !program_manager_id) {
-    return res.status(400).json({ error: "Program Manager ID is required for approval" });
-  }
-
-  // 1. Find the pending director approval step
+  // 1. Find the pending initial approval step
   const approvalStep = await prisma.request_approvals.findFirst({
     where: { request_id: id, step: 'director_approval', status: 'pending' }
   });
 
   if (!approvalStep) {
-    return res.status(400).json({ error: "Request is not pending director approval" });
+    return res.status(400).json({ error: "Request is not pending initial review" });
   }
 
   const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
 
   if (action === 'approve') {
-    // Verify PM exists
-    const pm = await prisma.users.findUnique({ where: { user_id: program_manager_id } });
-    if (!pm || pm.role !== 'program_manager') {
-      return res.status(400).json({ error: "Invalid Program Manager selected" });
-    }
-
     // Execute approval logic inside a Transaction to ensure database integrity
     await prisma.$transaction(async (tx) => {
       // 2a. Update step to Approved
@@ -203,19 +201,13 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
         data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
       });
 
-      // Update main request to store the assigned PM
-      await tx.training_requests.update({
-        where: { req_id: id },
-        data: { program_manager_id, director_id: user_id }
-      });
-
-      // Create next step: Program Manager Assignment
+      // Create next step: Staff Assignment (since PM is already assigned)
       await tx.request_approvals.create({
         data: { 
           request_id: id, 
-          step: 'program_manager_assignment', 
+          step: 'staff_assignment', 
           status: 'pending',
-          assigned_to: program_manager_id
+          assigned_to: request.program_manager_id
         }
       });
 
@@ -225,22 +217,33 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
           user_id: request.client_id,
           request_id: id,
           title: 'Request Approved',
-          message: `Your training request for ${request.organization_name} has been approved by the Director.`
+          message: `Your training request for ${request.organization_name} has been reviewed and approved.`
         }
       });
 
-      // Notify Program Manager
-      await tx.notifications.create({
-        data: {
-          user_id: program_manager_id,
-          request_id: id,
-          title: 'New Request Assigned',
-          message: `You have been assigned to handle a new training request for ${request.organization_name}.`
-        }
-      });
+      // Notify Program Manager if Director approved, or vice versa
+      if (req.user.role === 'director' && request.program_manager_id) {
+        await tx.notifications.create({
+          data: {
+            user_id: request.program_manager_id,
+            request_id: id,
+            title: 'Request Approved by Director',
+            message: `The request for ${request.organization_name} has been approved. Please assign a staff member.`
+          }
+        });
+      } else if (req.user.role === 'program_manager' && request.director_id) {
+        await tx.notifications.create({
+          data: {
+            user_id: request.director_id,
+            request_id: id,
+            title: 'Request Approved by PM',
+            message: `The request for ${request.organization_name} has been approved by the Program Manager.`
+          }
+        });
+      }
     });
 
-    return res.json({ message: "Request approved and assigned to Program Manager" });
+    return res.json({ message: "Request approved and moved to staff assignment" });
 
   } else {
     // Execute rejection logic inside a Transaction
@@ -282,13 +285,13 @@ router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager'
     return res.status(400).json({ error: "Staff ID is required for assignment" });
   }
 
-  // Find the pending pm assignment step
+  // Find the pending staff assignment step
   const approvalStep = await prisma.request_approvals.findFirst({
-    where: { request_id: id, step: 'program_manager_assignment', status: 'pending' }
+    where: { request_id: id, step: 'staff_assignment', status: 'pending' }
   });
 
   if (!approvalStep) {
-    return res.status(400).json({ error: "Request is not pending Program Manager assignment" });
+    return res.status(400).json({ error: "Request is not pending Staff assignment" });
   }
 
   // Verify Staff exists
@@ -320,6 +323,16 @@ router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager'
         status: 'pending',
         assigned_to: staff_id
       }
+    });
+
+    // 4. Seed default milestones for the vertical stepper
+    await tx.negotiation_milestones.createMany({
+      data: [
+        { request_id: id, title: 'Budget & Financial Agreement', order: 1 },
+        { request_id: id, title: 'Curriculum & Syllabus', order: 2 },
+        { request_id: id, title: 'Logistics & Schedule', order: 3 },
+        { request_id: id, title: 'Contract Sign-off', order: 4 }
+      ]
     });
 
     // Notify Client

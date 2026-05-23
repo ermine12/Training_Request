@@ -32,12 +32,18 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
             <button onClick={() => setActiveTab('pm_assign')} className={getTabClass('pm_assign')}>Assignment Desk</button>
             <button onClick={() => setActiveTab('pm_active')} className={getTabClass('pm_active')}>Active Missions</button>
             <button onClick={() => setActiveTab('pm_final')} className={getTabClass('pm_final')}>Final Clearance</button>
+            <button onClick={() => setActiveTab('pm_escalations')} className={getTabClass('pm_escalations')}>Escalations</button>
+            <button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button>
+            <button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button>
             <button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Agency Roster</button>
           </>
         ) : (user?.role === 'director' || user?.role === 'admin') ? (
           <>
             <button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Pending Inbox</button>
             <button onClick={() => setActiveTab('history')} className={getTabClass('history')}>Archive</button>
+            <button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button>
+            <button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button>
+            <button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button>
             <button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Agency Roster</button>
           </>
         ) : (

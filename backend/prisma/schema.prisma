@@ -112,6 +112,7 @@ model training_requests {
   ceo_name                                          String               @db.VarChar(100)
   proposed_training_date                            DateTime?            @db.Date
   proposed_end_date                                 DateTime?            @db.Date
+  proposed_end_time                                 String?              @db.VarChar(50)
   predefined_program_id                             String?              @db.Uuid
   attachment_path                                   String?
   rejection_reason                                  String?
@@ -122,6 +123,8 @@ model training_requests {
   chat_history                                      chat_history[]
   notifications                                     notifications[]
   request_approvals                                 request_approvals[]
+  negotiation_milestones                            negotiation_milestones[]
+  escalations                                       escalations[]
   users_training_requests_client_idTousers          users                @relation("training_requests_client_idTousers", fields: [client_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
   users_training_requests_director_idTousers        users?               @relation("training_requests_director_idTousers", fields: [director_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
   users_training_requests_program_manager_idTousers users?               @relation("training_requests_program_manager_idTousers", fields: [program_manager_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
@@ -178,6 +181,7 @@ model users {
   created_at                                                    DateTime?           @default(now()) @db.Timestamp(6)
   chat_history                                                  chat_history[]
   notifications                                                 notifications[]
+  escalations                                                   escalations[]
   request_approvals_request_approvals_approved_byTousers        request_approvals[] @relation("request_approvals_approved_byTousers")
   request_approvals_request_approvals_assigned_toTousers        request_approvals[] @relation("request_approvals_assigned_toTousers")
   training_requests_training_requests_client_idTousers          training_requests[] @relation("training_requests_client_idTousers")
@@ -224,4 +228,34 @@ enum user_role {
   director
   program_manager
   staff
+}
+
+model negotiation_milestones {
+  milestone_id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String @db.Uuid
+  title String @db.VarChar(255)
+  status String @default("pending")
+  order Int
+  updated_at DateTime? @default(now()) @db.Timestamp(6)
+  training_requests training_requests @relation(fields: [request_id], references: [req_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([request_id], map: "idx_negotiation_milestones_request_id")
+}
+
+model escalations {
+  escalation_id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String @db.Uuid
+  initiated_by String @db.Uuid
+  reason String
+  status String @default("pending_pm")
+  pm_comment String?
+  director_comment String?
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  updated_at DateTime? @default(now()) @db.Timestamp(6)
+  
+  training_requests training_requests @relation(fields: [request_id], references: [req_id], onDelete: Cascade, onUpdate: NoAction)
+  users users @relation(fields: [initiated_by], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([request_id], map: "idx_escalations_request_id")
+  @@index([status], map: "idx_escalations_status")
 }

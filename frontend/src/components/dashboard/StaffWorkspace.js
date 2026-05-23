@@ -10,6 +10,11 @@ export default function StaffWorkspace({ user, activeTab }) {
   const [selectedReqId, setSelectedReqId] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [agreementStatus, setAgreementStatus] = useState(null);
+  const [milestones, setMilestones] = useState([]);
+  
+  // Escalation Modal State
+  const [showRejectionModal, setShowRejectionModal] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const fetchWorkspaceData = async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -54,13 +59,57 @@ export default function StaffWorkspace({ user, activeTab }) {
     setSelectedReqId(null);
   }, [activeTab]);
 
-  // Fetch agreement status for selected request
+  // Fetch agreement status & milestones for selected request
   useEffect(() => {
     if (selectedReqId) {
       const req = requests.find(r => r.req_id === selectedReqId);
       setAgreementStatus(req?.agreement_documents || null);
+      
+      handleFetch(`/negotiation/${selectedReqId}/milestones`)
+        .then(res => {
+          if (res.milestones) setMilestones(res.milestones);
+        })
+        .catch(err => console.error("Milestones error", err));
+    } else {
+      setMilestones([]);
     }
   }, [selectedReqId, requests]);
+
+  const toggleMilestone = async (milestoneId, currentStatus) => {
+    const newStatus = currentStatus === 'agreed' ? 'pending' : 'agreed';
+    try {
+      await handleFetch(`/negotiation/milestones/${milestoneId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      // Refresh milestones
+      const res = await handleFetch(`/negotiation/${selectedReqId}/milestones`);
+      if (res.milestones) setMilestones(res.milestones);
+    } catch (err) {
+      alert("Failed to update milestone: " + err.message);
+    }
+  };
+
+  const handleInitiateRejection = async () => {
+    if (!rejectionReason.trim()) return alert("Please provide a reason.");
+    setActionLoading(true);
+    try {
+      await handleFetch(`/escalations/${selectedReqId}/initiate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: rejectionReason })
+      });
+      setShowRejectionModal(false);
+      setRejectionReason("");
+      alert("Escalation sent to Program Manager.");
+      await fetchWorkspaceData(false);
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const handleProposeAgreement = async () => {
     setActionLoading(true);
@@ -191,10 +240,32 @@ export default function StaffWorkspace({ user, activeTab }) {
             {/* ACTION HUB based on tab */}
             {activeTab === 'staff_active' && (
               <div className="flex flex-col flex-1 min-h-0 bg-[#0F0F11] border border-white/10 rounded-2xl overflow-hidden relative">
+                
+                {/* MILESTONES STEPPER & ESCALATION */}
+                <div className="p-4 border-b border-white/10 bg-[#111114] flex justify-between items-center">
+                  <div className="flex gap-4">
+                    {milestones.map(m => (
+                      <button 
+                        key={m.milestone_id}
+                        onClick={() => toggleMilestone(m.milestone_id, m.status)}
+                        className={`px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider border transition-colors ${m.status === 'agreed' ? 'bg-[#E9ED2B] text-black border-[#E9ED2B]' : 'bg-transparent text-white/40 border-white/20 hover:border-white/50'}`}
+                      >
+                        {m.title}: {m.status === 'agreed' ? '✓' : 'Pending'}
+                      </button>
+                    ))}
+                  </div>
+                  <button 
+                    onClick={() => setShowRejectionModal(true)}
+                    className="text-xs text-red-500 hover:text-red-400 font-bold uppercase tracking-wider"
+                  >
+                    Reject / Escalate
+                  </button>
+                </div>
+
                 <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
                 
                 {/* Float Action Button over the chat */}
-                <div className="absolute top-4 right-4 z-10">
+                <div className="absolute bottom-20 right-4 z-10">
                   <button 
                     onClick={handleProposeAgreement}
                     disabled={actionLoading}
@@ -260,6 +331,39 @@ export default function StaffWorkspace({ user, activeTab }) {
           </div>
         )}
       </section>
+
+      {/* REJECTION MODAL */}
+      {showRejectionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#111114] border border-red-500/30 p-8 rounded-2xl max-w-lg w-full">
+            <h3 className="text-xl font-bold text-red-500 mb-4">Escalate Rejection</h3>
+            <p className="text-[#8E8E93] text-sm mb-6">
+              You are about to initiate a rejection. This will be sent to the Program Manager for review. The client will not be notified yet.
+            </p>
+            <textarea 
+              value={rejectionReason}
+              onChange={e => setRejectionReason(e.target.value)}
+              className="w-full bg-[#1C1D24] border border-white/10 rounded-xl p-4 text-white placeholder-white/30 outline-none focus:border-red-500/50 min-h-[120px] mb-6"
+              placeholder="Provide a detailed reason for rejection..."
+            />
+            <div className="flex justify-end gap-4">
+              <button 
+                onClick={() => setShowRejectionModal(false)}
+                className="px-6 py-2 rounded-xl text-white/60 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleInitiateRejection}
+                disabled={actionLoading || !rejectionReason.trim()}
+                className="bg-red-500 text-white px-6 py-2 rounded-xl font-bold uppercase tracking-wider hover:bg-red-600 transition-colors disabled:opacity-50"
+              >
+                {actionLoading ? 'Submitting...' : 'Submit to PM'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Global styles for custom scrollbar within this component scope */}
       <style dangerouslySetInnerHTML={{__html: `

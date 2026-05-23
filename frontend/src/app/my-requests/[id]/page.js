@@ -12,6 +12,7 @@ export default function RequestDetailPage() {
   const id = params.id;
 
   const [request, setRequest] = useState(null);
+  const [milestones, setMilestones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -31,6 +32,11 @@ export default function RequestDetailPage() {
         
         if (!found) throw new Error("Request not found or access denied.");
         setRequest(found);
+
+        try {
+          const mData = await handleFetch(`/negotiation/${id}/milestones`);
+          if (mData.milestones) setMilestones(mData.milestones);
+        } catch (e) { console.error("Failed to fetch milestones", e); }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -174,13 +180,30 @@ export default function RequestDetailPage() {
                     isActive={currentIndex === 2}
                     isPast={currentIndex > 2}
                   />
-                  <Step 
-                    number="3" 
-                    title="Negotiation" 
-                    desc="Coordinating curriculum, dates, and final costs."
-                    isActive={currentIndex === 3}
-                    isPast={currentIndex > 3}
-                  />
+
+                  {/* Dynamic Milestones shown when in negotiation or later */}
+                  {currentIndex >= 3 && milestones.length > 0 && (
+                    <div className="ml-10 border-l-[2px] border-dashed border-gray-200 pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
+                       {milestones.map((m) => (
+                         <div key={m.milestone_id} className="relative">
+                            <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#0f172a] border-[#0f172a]' : 'bg-white border-gray-300'}`} />
+                            <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-[#0f172a]' : 'text-gray-400'}`}>{m.title}</p>
+                            <p className="text-xs text-gray-400 uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
+                         </div>
+                       ))}
+                    </div>
+                  )}
+
+                  {currentIndex < 3 && (
+                    <Step 
+                      number="3" 
+                      title="Negotiation" 
+                      desc="Coordinating curriculum, dates, and final costs."
+                      isActive={currentIndex === 3}
+                      isPast={currentIndex > 3}
+                    />
+                  )}
+
                   <Step 
                     number="4" 
                     title="Agreement Ready" 

@@ -14,6 +14,9 @@ import ProgramManagerWorkspace from '@/components/dashboard/ProgramManagerWorksp
 import StaffWorkspace from '@/components/dashboard/StaffWorkspace';
 import RosterPanel from '@/components/dashboard/RosterPanel';
 import ForcePasswordChangeOverlay from '@/components/dashboard/ForcePasswordChangeOverlay';
+import DirectorEscalationPanel from '@/components/dashboard/DirectorEscalationPanel';
+import AnalyticsDashboard from '@/components/dashboard/AnalyticsDashboard';
+import AdminProgramsPanel from '@/components/dashboard/AdminProgramsPanel';
 
 function DashboardInner() {
   const router = useRouter();
@@ -85,6 +88,9 @@ function DashboardInner() {
           {activeTab === 'new_request' && <RequestForm user={user} prefilledProgramId={prefilledProgram} />}
           {activeTab === 'inbox' && <DirectorInbox user={user} isArchive={false} />}
           {activeTab === 'history' && <DirectorInbox user={user} isArchive={true} />}
+          {activeTab === 'director_escalations' && <DirectorEscalationPanel user={user} />}
+          {activeTab === 'analytics' && <AnalyticsDashboard user={user} />}
+          {activeTab === 'admin_programs' && <AdminProgramsPanel user={user} />}
           {activeTab === 'roster' && <RosterPanel user={user} />}
           {activeTab.startsWith('pm_') && <ProgramManagerWorkspace user={user} activeTab={activeTab} />}
           {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} />}

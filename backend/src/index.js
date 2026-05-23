@@ -27,6 +27,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/agreements', agreementRoutes);
 app.use('/api/programs', require('./routes/programs'));
+app.use('/api/negotiation', require('./routes/negotiation'));
+app.use('/api/escalations', require('./routes/escalations'));
 
 // Global Error Handler (MUST BE LAST)
 app.use(errorHandler);

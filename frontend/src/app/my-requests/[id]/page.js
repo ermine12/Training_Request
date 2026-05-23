@@ -13,7 +13,7 @@ export default function RequestDetailPage() {
   const id = params.id;
 
   const [request, setRequest] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [milestones, setMilestones] = useState([]);
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,18 +26,16 @@ export default function RequestDetailPage() {
       return;
     }
 
+    // Decode userId from JWT token directly — no extra network call needed
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      setCurrentUserId(payload.user_id || payload.id || payload.sub);
+    } catch (e) {
+      console.warn('Could not decode token', e);
+    }
+
     const fetchRequest = async () => {
       try {
-        let userRes = null;
-        try {
-          userRes = await handleFetch('/auth/me');
-          setCurrentUser(userRes);
-        } catch (e) {
-          console.warn('Could not fetch user details for chat', e);
-        }
-
-        // The /requests endpoint returns an array of all requests. 
-        // For simplicity, we fetch all and find the one we need.
         const data = await handleFetch('/requests');
         const found = data.requests?.find(r => r.req_id === id);
         
@@ -288,13 +286,30 @@ export default function RequestDetailPage() {
                 </div>
               )}
 
-              {/* Chat Hub during negotiation */}
-              {(currentIndex === 3 || currentIndex === 4 || request?.staff_id) && currentUser && (
-                <div className="bg-white border border-gray-200 p-8 mt-8">
+              {currentIndex === 5 && (
+                <div className="bg-[#0f172a] border border-[#0f172a] p-8 flex items-start gap-4 rounded-2xl">
+                  <div className="text-3xl shrink-0">🎉</div>
+                  <div>
+                    <h3 className="font-bold text-white text-xl mb-2">Training Program Confirmed!</h3>
+                    <p className="text-white/70 text-sm mb-1">Your training request has received <span className="text-white font-bold">final clearance</span> from the Program Manager.</p>
+                    <p className="text-white/70 text-sm">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
+                    {request.proposed_training_date && (
+                      <div className="mt-4 bg-white/10 border border-white/20 rounded-xl px-5 py-3 inline-block">
+                        <p className="text-[10px] font-bold text-white/50 uppercase tracking-[2px] mb-1">Scheduled Date</p>
+                        <p className="text-white font-bold text-lg">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Chat Hub - show whenever a staff member is assigned to this request */}
+              {request?.staff_id && currentUserId && (
+                <div className="bg-white border border-gray-200 p-8 mt-6">
                   <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Negotiation Channel</h2>
                   <p className="text-sm text-gray-500 mb-6">Communicate directly with your assigned staff member to finalize details.</p>
                   <div className="h-[500px] border border-gray-200 rounded-xl overflow-hidden">
-                    <ChatHub requestId={id} currentUserId={currentUser.user_id} />
+                    <ChatHub requestId={id} currentUserId={currentUserId} />
                   </div>
                 </div>
               )}

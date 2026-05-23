@@ -32,7 +32,24 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
 
   requests = await prisma.training_requests.findMany({
     where: whereClause,
-    include: {
+    select: {
+      req_id: true,
+      organization_name: true,
+      training_field: true,
+      training_duration: true,
+      trainee_count: true,
+      training_goal: true,
+      expected_information: true,
+      ceo_name: true,
+      status: true,
+      staff_id: true,
+      program_manager_id: true,
+      director_id: true,
+      client_id: true,
+      attachment_path: true,
+      proposed_training_date: true,
+      proposed_end_date: true,
+      created_at: true,
       users_training_requests_client_idTousers: {
         select: { first_name: true, last_name: true, email: true }
       },
@@ -382,17 +399,33 @@ router.post('/:id/pm-final', authenticateToken, requireRoles(['program_manager',
       data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
     });
 
-    // No further steps to create. The journey is complete.
+    // 2. Mark the training request itself as fully approved/active
+    await tx.training_requests.update({
+      where: { req_id: id },
+      data: { status: 'approved', decision_submitted_at: new Date() }
+    });
 
     // Notify Client
     await tx.notifications.create({
       data: {
         user_id: request.client_id,
         request_id: id,
-        title: 'Program Successfully Approved!',
-        message: `Your training request for ${request.organization_name} has received final clearance. The program is now active.`
+        title: '🎉 Program Successfully Approved!',
+        message: `Your training request for ${request.organization_name} has received final clearance. The program is now active and scheduled.`
       }
     });
+
+    // Notify Staff
+    if (request.staff_id) {
+      await tx.notifications.create({
+        data: {
+          user_id: request.staff_id,
+          request_id: id,
+          title: 'Program Approved',
+          message: `The training program for ${request.organization_name} has received final clearance from the Program Manager.`
+        }
+      });
+    }
   });
 
   return res.json({ message: "Final clearance granted. Program is successful." });

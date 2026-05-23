@@ -269,8 +269,8 @@ export default function RequestDetailPage() {
               )}
 
               {/* Chat Hub during negotiation */}
-              {(currentIndex === 3 || currentIndex === 4) && currentUser && (
-                <div className="bg-white border border-gray-200 p-8">
+              {(currentIndex === 3 || currentIndex === 4 || request?.staff_id) && currentUser && (
+                <div className="bg-white border border-gray-200 p-8 mt-8">
                   <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Negotiation Channel</h2>
                   <p className="text-sm text-gray-500 mb-6">Communicate directly with your assigned staff member to finalize details.</p>
                   <div className="h-[500px] border border-gray-200 rounded-xl overflow-hidden">

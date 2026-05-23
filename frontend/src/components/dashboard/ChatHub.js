@@ -4,9 +4,11 @@ import { handleFetch } from '@/lib/api';
 export default function ChatHub({ requestId, currentUserId }) {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const fetchMessages = async (showLoading = false) => {
     if (showLoading) setLoading(true);
@@ -39,16 +41,29 @@ export default function ChatHub({ requestId, currentUserId }) {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
+    if (!newMessage.trim() && !selectedFile) return;
 
     setSending(true);
     try {
-      await handleFetch(`/chat/${requestId}`, {
-        method: 'POST',
-        body: JSON.stringify({ message: newMessage }),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      if (selectedFile) {
+        const formData = new FormData();
+        if (newMessage.trim()) formData.append('message', newMessage);
+        formData.append('attachment', selectedFile);
+
+        await handleFetch(`/chat/${requestId}`, {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        await handleFetch(`/chat/${requestId}`, {
+          method: 'POST',
+          body: JSON.stringify({ message: newMessage }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       setNewMessage('');
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       await fetchMessages(false);
     } catch (err) {
       alert(`Error sending message: ${err.message}`);
@@ -57,10 +72,17 @@ export default function ChatHub({ requestId, currentUserId }) {
     }
   };
 
+  const getBaseUrl = () => {
+    if (typeof window !== 'undefined') {
+      return process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api$/, '') : 'http://localhost:3000';
+    }
+    return '';
+  };
+
   if (loading) {
     return (
-      <div className="flex w-full h-[400px] items-center justify-center">
-        <div className="w-8 h-8 border-[3px] border-gray-200 border-t-[#E9ED2B] rounded-full animate-spin" />
+      <div className="flex h-[500px] items-center justify-center bg-white border border-gray-200 rounded-2xl">
+        <div className="w-6 h-6 border-2 border-[#0f172a]/20 border-t-[#0f172a] rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -91,18 +113,40 @@ export default function ChatHub({ requestId, currentUserId }) {
               <div key={msg.chat_id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[85%]`}>
                 <div className="flex items-end gap-2 mb-1">
                   <span className="text-[10px] text-gray-500 font-bold uppercase">
-                    {isMe ? 'You' : `${msg.users.first_name} (${msg.users.role})`}
+                    {isMe ? 'You' : `${msg.users?.first_name || 'Staff'} (${msg.users?.role || 'User'})`}
                   </span>
                   <span className="text-[9px] text-gray-500/50">
                     {new Date(msg.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
-                <div className={`p-4 rounded-2xl text-[14px] leading-relaxed shadow-sm ${
+                <div className={`p-4 rounded-2xl text-[14px] leading-relaxed shadow-sm flex flex-col gap-2 ${
                   isMe 
                     ? 'bg-[#0f172a] text-white rounded-tr-none' 
                     : 'bg-gray-50 border border-gray-100 text-gray-700 rounded-tl-none'
                 }`}>
-                  {msg.message_text}
+                  {msg.message_text && <span>{msg.message_text}</span>}
+                  
+                  {msg.message_attachments && msg.message_attachments.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-2">
+                      {msg.message_attachments.map(att => {
+                        const fileUrl = `${getBaseUrl()}/${att.file_path.replace(/\\/g, '/')}`;
+                        return (
+                          <a 
+                            key={att.attachment_id} 
+                            href={fileUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className={`flex items-center gap-2 p-2 rounded-lg text-xs font-bold border transition-colors ${
+                              isMe ? 'bg-white/10 border-white/20 hover:bg-white/20 text-white' : 'bg-white border-gray-200 hover:bg-gray-100 text-blue-600'
+                            }`}
+                          >
+                            <span>📎</span>
+                            <span className="truncate max-w-[150px]">{att.file_name}</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -111,8 +155,29 @@ export default function ChatHub({ requestId, currentUserId }) {
       </div>
 
       {/* Input Area */}
-      <div className="p-4 bg-white border-t border-gray-100">
-        <form onSubmit={handleSendMessage} className="flex gap-3">
+      <div className="p-4 bg-white border-t border-gray-100 flex flex-col gap-2">
+        {selectedFile && (
+          <div className="flex items-center gap-2 text-xs font-bold text-[#0f172a] bg-gray-100 p-2 rounded-lg self-start">
+            <span>📎 {selectedFile.name}</span>
+            <button onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} className="text-red-500 ml-2 hover:underline">Remove</button>
+          </div>
+        )}
+        <form onSubmit={handleSendMessage} className="flex gap-3 items-center">
+          <input 
+            type="file" 
+            ref={fileInputRef}
+            onChange={(e) => setSelectedFile(e.target.files[0])}
+            className="hidden"
+            id={`file-upload-${requestId}`}
+          />
+          <label 
+            htmlFor={`file-upload-${requestId}`}
+            className="cursor-pointer p-4 bg-gray-50 border border-gray-200 text-gray-500 rounded-xl hover:bg-gray-100 transition-colors flex items-center justify-center"
+            title="Attach a file"
+          >
+            📎
+          </label>
+
           <input 
             type="text" 
             value={newMessage}
@@ -122,7 +187,7 @@ export default function ChatHub({ requestId, currentUserId }) {
           />
           <button 
             type="submit" 
-            disabled={sending || !newMessage.trim()}
+            disabled={sending || (!newMessage.trim() && !selectedFile)}
             className="bg-[#0f172a] text-white px-6 py-4 rounded-xl font-bold uppercase tracking-wider disabled:opacity-50 hover:shadow-md transition-all"
           >
             {sending ? '...' : 'Send'}

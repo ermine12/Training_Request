@@ -27,8 +27,13 @@ export default function RequestDetailPage() {
 
     const fetchRequest = async () => {
       try {
-        const userRes = await handleFetch('/auth/me');
-        setCurrentUser(userRes.user);
+        let userRes = null;
+        try {
+          userRes = await handleFetch('/auth/me');
+          setCurrentUser(userRes);
+        } catch (e) {
+          console.warn('Could not fetch user details for chat', e);
+        }
 
         // The /requests endpoint returns an array of all requests. 
         // For simplicity, we fetch all and find the one we need.
@@ -257,7 +262,9 @@ export default function RequestDetailPage() {
                 <div className="bg-white border border-gray-200 p-8">
                   <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Negotiation Channel</h2>
                   <p className="text-sm text-gray-500 mb-6">Communicate directly with your assigned staff member to finalize details.</p>
-                  <ChatHub requestId={id} currentUserId={currentUser.user_id} />
+                  <div className="h-[500px] border border-gray-200 rounded-xl overflow-hidden">
+                    <ChatHub requestId={id} currentUserId={currentUser.user_id} />
+                  </div>
                 </div>
               )}
 

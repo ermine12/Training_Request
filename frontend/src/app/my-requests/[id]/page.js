@@ -172,7 +172,7 @@ export default function RequestDetailPage() {
             
             {/* Left Col: Timeline */}
             <div className="md:col-span-1">
-              <div className="bg-white border border-gray-200 p-8 sticky top-28">
+              <div className="bg-white border border-gray-200 p-8">
                 <h2 className="font-serif text-xl font-semibold mb-8 border-b border-gray-100 pb-4">Application Status</h2>
                 
                 <div className="relative">

@@ -23,6 +23,7 @@ export const handleFetch = async (endpoint, options = {}) => {
 
   try {
     const res = await fetch(`${NEXT_PUBLIC_API_URL}${endpoint}`, {
+      cache: 'no-store',
       ...options,
       headers
     });

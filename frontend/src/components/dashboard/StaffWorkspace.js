@@ -204,7 +204,7 @@ export default function StaffWorkspace({ user, activeTab }) {
         {!selectedReq ? (
           <div className="flex flex-1 items-center justify-center text-gray-500">Select a request to view details</div>
         ) : (
-          <div className="flex flex-col gap-6 h-full">
+          <div className="flex flex-col gap-6 pb-20">
             
             {/* Dossier Summary */}
             <div className="workspace-card rounded-[24px] p-6 relative flex-shrink-0">

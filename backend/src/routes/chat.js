@@ -3,8 +3,11 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const path = require('path');
+const fs = require('fs');
 
 const router = express.Router();
+const UPLOADS_DIR = path.resolve(__dirname, '..', '..', 'uploads');
 
 // Middleware to verify access to a specific request's chat
 const verifyChatAccess = async (req, res, next) => {
@@ -103,6 +106,52 @@ router.post('/:requestId', authenticateToken, verifyChatAccess, upload.single('a
   });
 
   res.status(201).json({ message: completeMessage });
+}));
+
+// GET /api/chat/attachments/:attachmentId - Securely serve a chat file attachment
+router.get('/attachments/:attachmentId', authenticateToken, asyncHandler(async (req, res) => {
+  const { attachmentId } = req.params;
+  const userId = req.user.user_id;
+  const role = req.user.role;
+
+  const attachment = await prisma.message_attachments.findUnique({
+    where: { attachment_id: attachmentId },
+    include: {
+      chat_history: {
+        include: { training_requests: true }
+      }
+    }
+  });
+
+  if (!attachment) {
+    return res.status(404).json({ error: 'Attachment not found' });
+  }
+
+  const request = attachment.chat_history?.training_requests;
+  if (request) {
+    if (role === 'client' && request.client_id !== userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+    if (role === 'staff' && request.staff_id !== userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+    if (role === 'program_manager' && request.program_manager_id !== userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+  }
+
+  const safeFilename = path.basename(attachment.file_path);
+  const absolutePath = path.join(UPLOADS_DIR, safeFilename);
+
+  if (!absolutePath.startsWith(UPLOADS_DIR)) {
+    return res.status(403).json({ error: 'Invalid file path' });
+  }
+
+  if (!fs.existsSync(absolutePath)) {
+    return res.status(404).json({ error: 'File not found on server' });
+  }
+
+  res.download(absolutePath, attachment.file_name);
 }));
 
 module.exports = router;

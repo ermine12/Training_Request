@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PublicNav from '@/components/public/PublicNav';
 import { handleFetch } from '@/lib/api';
 
-export default function MyRequestsPage() {
+function MyRequestsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const successMsg = searchParams.get('success');
@@ -69,22 +69,22 @@ export default function MyRequestsPage() {
   };
 
   return (
-    <div className="font-sans text-[#0f172a] bg-[#f8f9fa] min-h-screen pb-20">
+    <div className="font-sans text-cream bg-ink min-h-screen pb-20 transition-colors duration-300">
       <PublicNav />
 
       {/* Page header */}
       <div className="pt-20">
-        <div className="bg-white border-b border-gray-200 px-6 py-10">
+        <div className="bg-ink2 border-b border-border px-6 py-10 transition-colors duration-300">
           <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[3px] mb-2">Client Dashboard</p>
-              <h1 className="font-serif text-4xl text-[#0f172a] font-semibold leading-tight">
+              <p className="text-[10px] font-bold text-gold uppercase tracking-[3px] mb-2">Client Dashboard</p>
+              <h1 className="font-serif text-4xl text-cream font-semibold leading-tight">
                 My Training Requests
               </h1>
             </div>
             <Link 
               href="/apply"
-              className="border border-[#0f172a] bg-[#0f172a] text-white px-6 py-3 text-xs font-bold tracking-[0.1em] uppercase hover:bg-transparent hover:text-[#0f172a] transition-colors duration-300 w-fit shrink-0"
+              className="border border-gold bg-gold text-ink px-6 py-3 text-xs font-bold tracking-[0.1em] uppercase hover:bg-gold2 hover:border-gold2 transition-colors duration-300 w-fit shrink-0"
             >
               + New Request
             </Link>
@@ -94,6 +94,28 @@ export default function MyRequestsPage() {
 
       <div className="max-w-5xl mx-auto px-6 py-12">
         
+        {/* Analytics Header */}
+        {!loading && requests.length > 0 && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+            <div className="bg-ink2 border border-border p-6 flex flex-col justify-center items-center">
+              <span className="text-3xl font-serif text-cream mb-1">{requests.length}</span>
+              <span className="text-[10px] font-bold text-dim uppercase tracking-[2px]">Total Requests</span>
+            </div>
+            <div className="bg-ink2 border border-border border-t-4 border-t-amber-500 p-6 flex flex-col justify-center items-center">
+              <span className="text-3xl font-serif text-cream mb-1">{requests.filter(r => getDerivedStatus(r) === 'pending' || getDerivedStatus(r) === 'negotiation' || getDerivedStatus(r) === 'assigned').length}</span>
+              <span className="text-[10px] font-bold text-dim uppercase tracking-[2px]">In Progress</span>
+            </div>
+            <div className="bg-ink2 border border-border border-t-4 border-t-green-500 p-6 flex flex-col justify-center items-center">
+              <span className="text-3xl font-serif text-cream mb-1">{requests.filter(r => getDerivedStatus(r) === 'approved').length}</span>
+              <span className="text-[10px] font-bold text-dim uppercase tracking-[2px]">Approved</span>
+            </div>
+            <div className="bg-ink2 border border-border border-t-4 border-t-red-500 p-6 flex flex-col justify-center items-center">
+              <span className="text-3xl font-serif text-cream mb-1">{requests.filter(r => getDerivedStatus(r) === 'declined').length}</span>
+              <span className="text-[10px] font-bold text-dim uppercase tracking-[2px]">Declined</span>
+            </div>
+          </div>
+        )}
+
         {successMsg && (
           <div className="mb-8 border border-green-200 bg-green-50 px-6 py-5 flex items-start gap-4">
             <svg className="w-5 h-5 text-green-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -114,17 +136,17 @@ export default function MyRequestsPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="w-8 h-8 border-2 border-[#0f172a]/20 border-t-[#0f172a] rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-border border-t-gold rounded-full animate-spin" />
           </div>
         ) : requests.length === 0 ? (
-          <div className="bg-white border border-gray-200 p-12 text-center">
-            <h3 className="font-serif text-xl font-semibold mb-2">No Requests Found</h3>
-            <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">
+          <div className="bg-ink2 border border-border p-12 text-center transition-colors duration-300">
+            <h3 className="font-serif text-xl font-semibold mb-2 text-cream">No Requests Found</h3>
+            <p className="text-muted text-sm mb-6 max-w-md mx-auto">
               You haven't submitted any training requests yet. Browse our catalog and submit your first application.
             </p>
             <Link 
               href="/"
-              className="inline-block border border-[#0f172a] text-[#0f172a] px-6 py-3 text-xs font-bold tracking-[0.1em] uppercase hover:bg-[#0f172a] hover:text-white transition-colors duration-300"
+              className="inline-block border border-gold text-gold px-6 py-3 text-xs font-bold tracking-[0.1em] uppercase hover:bg-gold hover:text-ink transition-colors duration-300"
             >
               Browse Programs
             </Link>
@@ -133,27 +155,27 @@ export default function MyRequestsPage() {
           <div className="space-y-4">
             {requests.map(req => (
               <Link key={req.req_id} href={`/my-requests/${req.req_id}`} className="block">
-                <div className="bg-white border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-md hover:border-[#0f172a]/30 transition-all cursor-pointer group">
+                <div className="bg-ink2 border border-border p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-gold/50 transition-all cursor-pointer group">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <span className="text-xs text-gray-400 font-bold uppercase tracking-[1px]">#{req.req_id}</span>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-xs text-gray-400">{new Date(req.created_at).toLocaleDateString()}</span>
+                      <span className="text-xs text-gold font-bold uppercase tracking-[1px]">#{req.req_id}</span>
+                      <span className="text-dim">•</span>
+                      <span className="text-xs text-muted">{new Date(req.created_at).toLocaleDateString()}</span>
                     </div>
-                    <h3 className="font-serif text-xl font-semibold text-[#0f172a] mb-1 group-hover:text-blue-600 transition-colors">
+                    <h3 className="font-serif text-xl font-semibold text-cream mb-1 group-hover:text-gold transition-colors">
                       {req.training_field}
                     </h3>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted">
                       {req.organization_name} — {req.trainee_count} Trainees, {req.training_duration}
                     </p>
                   </div>
                   
-                  <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
+                  <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-border pt-4 md:pt-0 md:pl-6">
                     <div className="text-right">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[1px] mb-2 text-left md:text-right">Status</p>
+                      <p className="text-[10px] font-bold text-dim uppercase tracking-[1px] mb-2 text-left md:text-right">Status</p>
                       {getStatusDisplay(getDerivedStatus(req))}
                     </div>
-                    <div className="hidden md:block text-gray-300 group-hover:text-[#0f172a] transition-colors">
+                    <div className="hidden md:block text-dim group-hover:text-gold transition-colors">
                       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                       </svg>
@@ -167,5 +189,17 @@ export default function MyRequestsPage() {
 
       </div>
     </div>
+  );
+}
+
+export default function MyRequestsPage() {
+  return (
+    <Suspense fallback={
+      <div className="font-sans text-cream bg-ink min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-border border-t-gold rounded-full animate-spin" />
+      </div>
+    }>
+      <MyRequestsContent />
+    </Suspense>
   );
 }

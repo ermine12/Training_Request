@@ -94,66 +94,118 @@ export default function Home() {
     fetchPrograms();
   }, []);
 
+  // Re-run this effect whenever programs change so the observer picks up the newly rendered cards
+  useEffect(() => {
+    if (programs.length === 0) return;
+
+    const cards = document.querySelectorAll('.program-card');
+    const ob = new IntersectionObserver(es => {
+      es.forEach(e => {
+        if (e.isIntersecting) {
+          const i = Array.from(cards).indexOf(e.target);
+          setTimeout(() => e.target.classList.add('vis'), (i % 3) * 80);
+          ob.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    cards.forEach(c => ob.observe(c));
+    return () => ob.disconnect();
+  }, [programs]);
+
+  // Scroll-dot indicator — independent of programs
+  useEffect(() => {
+    const sdots = document.querySelectorAll('.scroll-dot');
+    const handleScroll = () => {
+      const i = Math.min(Math.floor(window.scrollY / window.innerHeight), sdots.length - 1);
+      sdots.forEach((d, j) => d.classList.toggle('active', j === i));
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <div className="font-sans text-brand-navy antialiased min-h-screen bg-[#f8f9fa] w-full absolute top-0 left-0">
-      
-      {/* Navigation Bar */}
+    <div className="w-full overflow-x-hidden bg-ink">
+      {/* Navigation */}
       <PublicNav />
 
       {/* Hero Section */}
-      <section className="relative h-[85vh] w-full hero-overlay flex flex-col justify-center items-center text-center px-4">
-        <div className="max-w-4xl mx-auto mt-20">
-          <h1 className="font-serif text-5xl md:text-7xl text-white font-semibold leading-tight mb-6 mt-10">
-            Elevate your expertise <br /> in geospatial science.
-          </h1>
-          <p className="font-sans text-lg md:text-xl text-gray-200 font-light max-w-2xl mx-auto mb-10">
-            A global network of high-precision technological training, space administration, and advanced mapping capabilities.
-          </p>
-          <div className="flex items-center justify-center space-x-4 border border-white/30 backdrop-blur-sm p-2 w-fit mx-auto cursor-pointer hover:bg-white/20 transition">
-            <span className="text-white text-xs font-semibold tracking-widest uppercase px-6 py-2">Explore Our Programs</span>
+      <section className="hero-luxury" id="home">
+        <div className="hero-photo"></div>
+        <div className="hero-grad"></div>
+        <div className="hero-grad-b"></div>
+
+        <div className="hero-copy">
+          <div className="hero-eyebrow">Space Science &amp; Geospatial Institute</div>
+          <h1 className="hero-title">Elevate<br />Your<br /><em>Expertise.</em></h1>
+          <p className="hero-sub">A global network of high-precision technological training, space administration, and advanced mapping capabilities.</p>
+        </div>
+
+        <div className="hero-social">
+          <a href="#">LinkedIn</a>
+          <a href="#">YouTube</a>
+        </div>
+
+        <div className="hero-card">
+          <div className="hero-card-label">Headquarters</div>
+          <div className="hero-card-title">Addis Ababa, Ethiopia</div>
+          <div className="hero-card-body">Serving governmental and research organisations across Africa and the broader international community.</div>
+        </div>
+
+        <div className="hero-stats">
+          <div className="hero-stat">
+            <div className="hero-stat-num">18<sup>+</sup></div>
+            <div className="hero-stat-label">Programs Offered</div>
+          </div>
+          <div className="hero-stat">
+            <div className="hero-stat-num">40<sup>+</sup></div>
+            <div className="hero-stat-label">Requests Accepted</div>
+          </div>
+          <div className="hero-stat">
+            <div className="hero-stat-num">2,500<sup>+</sup></div>
+            <div className="hero-stat-label">Daily Visits</div>
+          </div>
+          <div className="hero-stat">
+            <div className="hero-stat-num">25<sup>yrs</sup></div>
+            <div className="hero-stat-label">Years of Excellence</div>
           </div>
         </div>
       </section>
 
-      {/* Programs Catalog */}
-      <section className="w-full max-w-7xl mx-auto px-6 py-24">
-        <div className="text-center mb-16">
-          <h2 className="font-serif text-4xl mb-4 text-brand-navy font-semibold tracking-tight">Professional Capacity Building</h2>
-          <p className="text-brand-accent max-w-2xl mx-auto text-lg leading-relaxed font-light">
-            Discover our specialized technical certificates designed for advanced professionals, engineers, and geospatial authorities.
-          </p>
+      {/* Programs Section */}
+      <section className="programs-section" id="programs">
+        <div className="section-top">
+          <div>
+            <div className="section-eyebrow">What We Offer</div>
+            <h2 className="section-heading">Training Programs</h2>
+          </div>
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center min-h-[300px]">
-            <div className="w-10 h-10 border-4 border-brand-navy border-t-transparent rounded-full animate-spin"></div>
+          <div className="flex justify-center items-center min-h-96">
+            <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          <div className="pgrid">
             {programs.map((program, idx) => (
-              <div key={program.id} className="bg-white border border-gray-200 course-card flex flex-col shadow-sm">
-                <div className="h-64 overflow-hidden relative">
-                  <Image 
-                    src={program.image || fallbackImages[idx % fallbackImages.length]} 
-                    alt={program.title} 
-                    fill 
-                    className="object-cover" 
+              <div key={program.id} className="program-card">
+                <div className="pc-iw">
+                  <img
+                    src={program.image || fallbackImages[idx % fallbackImages.length]}
+                    alt={program.title}
+                    className="pc-img"
                   />
                 </div>
-                <div className="p-8 flex flex-col flex-grow">
-                  <p className="text-xs text-gray-400 font-bold uppercase tracking-[0.18em] mb-3">{program.field}</p>
-                  <h3 className="font-serif text-2xl text-brand-navy font-semibold mb-4 leading-snug">
-                    {program.title}
-                  </h3>
-                  <p className="text-brand-accent font-light leading-relaxed mb-8 flex-grow">
-                    {program.goal}
-                  </p>
-                  <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mb-6 border-b pb-4">
-                    Duration: {program.standard_duration}
-                  </p>
-                  <Link href={`/apply?program=${program.id}`} className="btn-outline w-full py-4 text-xs font-bold uppercase tracking-[0.15em]">
-                    Request Now <span className="ml-3 text-lg font-normal">→</span>
-                  </Link>
+                <div className="pc-body">
+                  <div className="pc-cat">{program.field}</div>
+                  <h3 className="pc-name">{program.title}</h3>
+                  <p className="pc-desc">{program.goal}</p>
+                  <div className="pc-foot">
+                    <span className="pc-dur">Duration: {program.standard_duration}</span>
+                    <Link href={`/apply?program=${program.id}`} className="pc-req">
+                      Request Now <span className="arr"></span>
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
@@ -161,19 +213,65 @@ export default function Home() {
         )}
       </section>
 
-      {/* Bottom Action CTA */}
-      <section className="w-full bg-brand-navy text-white py-20">
-        <div className="max-w-4xl mx-auto text-center px-6">
-          <h2 className="font-serif text-4xl mb-6 font-semibold">Need a Custom Curriculum?</h2>
-          <p className="text-gray-300 font-light text-lg mb-10 max-w-2xl mx-auto">
-            Work directly with our institute experts to build a tailored educational program that fits your organization's exact needs.
-          </p>
-          <Link href="/apply" className="bg-white text-brand-navy border border-white px-8 py-4 text-xs font-bold tracking-[0.1em] uppercase hover:bg-transparent hover:text-white transition-colors duration-300 inline-block">
-            Build Custom Program
-          </Link>
+      {/* CTA Section */}
+      <section className="cta-section" id="about">
+        <div>
+          <div className="cta-eyebrow">Tailored Education</div>
+          <h2 className="cta-heading">Need a Custom<br />Curriculum?</h2>
+        </div>
+        <div className="cta-right">
+          <p className="cta-sub">Work directly with our institute experts to build a tailored educational programme that fits your organisation's exact needs.</p>
+          <a href="#" className="hero-cta">Build Custom Programme</a>
         </div>
       </section>
 
+      {/* Footer */}
+      <footer className="footer-luxury" id="facilities">
+        <div className="ft-grid">
+          <div>
+            <div className="ft-brand">SSGI</div>
+            <p className="ft-tag">Space Science &amp; Geospatial Institute — advancing geospatial expertise globally.</p>
+          </div>
+          <div className="ft-col">
+            <div className="ft-head">Programs</div>
+            <ul>
+              <li><a href="#">GIS &amp; Mapping</a></li>
+              <li><a href="#">Remote Sensing</a></li>
+              <li><a href="#">GNSS &amp; Navigation</a></li>
+              <li><a href="#">LiDAR Processing</a></li>
+              <li><a href="#">Space Policy</a></li>
+            </ul>
+          </div>
+          <div className="ft-col">
+            <div className="ft-head">Institute</div>
+            <ul>
+              <li><a href="#">About Us</a></li>
+              <li><a href="#">Facilities</a></li>
+              <li><a href="#">My Requests</a></li>
+              <li><a href="#">Contact</a></li>
+            </ul>
+          </div>
+          <div className="ft-col">
+            <div className="ft-head">Connect</div>
+            <ul>
+              <li><a href="#">LinkedIn</a></li>
+              <li><a href="#">YouTube</a></li>
+              <li><a href="#">Twitter / X</a></li>
+            </ul>
+          </div>
+        </div>
+        <div className="ft-bottom">
+          <p className="ft-copy">© 2025 <span>SSGI</span>. All rights reserved.</p>
+          <p className="ft-copy">Addis Ababa, Ethiopia</p>
+        </div>
+      </footer>
+
+      {/* Scroll Indicator Dots */}
+      <div className="scroll-dots">
+        <div className="scroll-dot active"></div>
+        <div className="scroll-dot"></div>
+        <div className="scroll-dot"></div>
+      </div>
     </div>
   );
 }

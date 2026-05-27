@@ -1,78 +1,177 @@
-import React from 'react';
-import Image from 'next/image';
-import NotificationBell from './NotificationBell';
+'use client';
+import React, { useState, useEffect, useRef } from 'react';
+import { handleFetch } from '@/lib/api';
 
 export default function CyberHeader({ activeTab, setActiveTab, user }) {
-  const getTabClass = (tabName) => {
-    const isActive = activeTab === tabName;
-    return `px-6 py-2 text-xs font-bold uppercase tracking-[1.5px] transition-colors duration-300 h-full border-b-[3px] flex items-center ${
-      isActive 
-        ? 'text-[#0f172a] border-[#0f172a]' 
-        : 'text-gray-400 border-transparent hover:text-[#0f172a]'
-    }`;
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const notifRef = useRef(null);
+
+  const getTabClass = (tabName) => activeTab === tabName ? 'on' : '';
+
+  const toggleTheme = () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    document.documentElement.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+  };
+
+  const fetchNotifications = async () => {
+    try {
+      const data = await handleFetch('/notifications');
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+    } catch (e) {
+      console.error('Notifications fetch failed', e);
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await handleFetch('/notifications/read-all', { method: 'PUT' });
+      setUnreadCount(0);
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (e) {}
+  };
+
+  const markOneRead = async (notifId) => {
+    try {
+      await handleFetch(`/notifications/${notifId}/read`, { method: 'PUT' });
+      setNotifications(prev => prev.map(n => n.notif_id === notifId ? { ...n, is_read: true } : n));
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 15000); // poll every 15s
+    return () => clearInterval(interval);
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSignOut = () => {
+    localStorage.removeItem('token');
+    window.location.href = '/login';
   };
 
   return (
-    <header className="relative z-50 flex items-center justify-between px-10 h-20 bg-white border-b border-gray-200 shadow-sm shrink-0">
-      {/* Logo */}
-      <div className="flex items-center h-10 w-[120px]">
-        <img src="/back.png" alt="Logo" className="max-w-full object-contain" />
-      </div>
+    <nav className="topnav relative z-50">
+      <a href="#" className="tn-logo" onClick={(e) => e.preventDefault()}>
+        <div className="tn-logo-icon">T</div>
+        <div className="tn-logo-text">TRAIN<span>REQ</span></div>
+      </a>
 
-      {/* Navigation */}
-      <nav className="flex space-x-2 h-full items-end pt-1">
+      <ul className="tn-nav">
         {user?.role === 'staff' ? (
           <>
-            <button onClick={() => setActiveTab('staff_active')} className={getTabClass('staff_active')}>Negotiation Hub</button>
-            <button onClick={() => setActiveTab('staff_signature')} className={getTabClass('staff_signature')}>Awaiting Signature</button>
-            <button onClick={() => setActiveTab('staff_history')} className={getTabClass('staff_history')}>Completed</button>
+            <li><button onClick={() => setActiveTab('staff_active')} className={getTabClass('staff_active')}>Negotiation Hub</button></li>
+            <li><button onClick={() => setActiveTab('staff_signature')} className={getTabClass('staff_signature')}>Awaiting Signature</button></li>
+            <li><button onClick={() => setActiveTab('staff_history')} className={getTabClass('staff_history')}>Completed</button></li>
           </>
         ) : user?.role === 'program_manager' ? (
           <>
-            <button onClick={() => setActiveTab('pm_assign')} className={getTabClass('pm_assign')}>Assignment Desk</button>
-            <button onClick={() => setActiveTab('pm_active')} className={getTabClass('pm_active')}>Active Missions</button>
-            <button onClick={() => setActiveTab('pm_final')} className={getTabClass('pm_final')}>Final Clearance</button>
-            <button onClick={() => setActiveTab('pm_escalations')} className={getTabClass('pm_escalations')}>Escalations</button>
-            <button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button>
-            <button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button>
-            <button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Agency Roster</button>
+            <li><button onClick={() => setActiveTab('pm_assign')} className={getTabClass('pm_assign')}>Assignment</button></li>
+            <li><button onClick={() => setActiveTab('pm_active')} className={getTabClass('pm_active')}>Active</button></li>
+            <li><button onClick={() => setActiveTab('pm_final')} className={getTabClass('pm_final')}>Clearance</button></li>
+            <li><button onClick={() => setActiveTab('pm_escalations')} className={getTabClass('pm_escalations')}>Escalations</button></li>
+            <li><button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button></li>
+            <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
+            <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Roster</button></li>
           </>
         ) : (user?.role === 'director' || user?.role === 'admin') ? (
           <>
-            <button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Pending Inbox</button>
-            <button onClick={() => setActiveTab('director_active')} className={getTabClass('director_active')}>Active Missions</button>
-            <button onClick={() => setActiveTab('history')} className={getTabClass('history')}>Archive</button>
-            <button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button>
-            <button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button>
-            <button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button>
-            <button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Agency Roster</button>
+            <li><button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Inbox</button></li>
+            <li><button onClick={() => setActiveTab('director_active')} className={getTabClass('director_active')}>Active</button></li>
+            <li><button onClick={() => setActiveTab('history')} className={getTabClass('history')}>Archive</button></li>
+            <li><button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button></li>
+            <li><button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button></li>
+            <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
+            <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Roster</button></li>
           </>
         ) : (
           <>
-            <button onClick={() => setActiveTab('new_request')} className={getTabClass('new_request')}>New Request</button>
-            <button onClick={() => setActiveTab('journey')} className={getTabClass('journey')}>My Journey</button>
+            <li><button onClick={() => setActiveTab('new_request')} className={getTabClass('new_request')}>New Request</button></li>
+            <li><button onClick={() => setActiveTab('journey')} className={getTabClass('journey')}>My Journey</button></li>
           </>
         )}
-      </nav>
+      </ul>
 
-      {/* User Actions */}
-      <div className="flex items-center gap-6">
-        <NotificationBell />
-        <div className="flex items-center gap-4">
-          <div className="text-right">
-            <strong className="block text-sm text-[#0f172a] font-semibold">{user?.first_name || 'User'} {user?.last_name || ''}</strong>
-            {user?.role && user.role !== 'client' && (
-              <span className="text-[10px] tracking-[2px] text-gray-400 uppercase font-bold">
-                {user.role.replace(/_/g, ' ')}
+      <div className="tn-right">
+        {/* NOTIFICATION BELL */}
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={() => { setShowNotifications(v => !v); if (!showNotifications) fetchNotifications(); }}
+            className="tn-bell relative"
+            title="Notifications"
+          >
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--dash-red)] text-white text-[9px] font-bold flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
-          </div>
-          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#f8f9fa] border border-gray-200 text-[#0f172a] font-bold text-sm">
-            {user?.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}
-            {user?.last_name ? user.last_name.charAt(0).toUpperCase() : ''}
-          </div>
+          </button>
+
+          {showNotifications && (
+            <div className="absolute right-0 top-full mt-2 w-[340px] bg-[var(--dash-surface)] border border-[var(--dash-border)] shadow-2xl z-[999] rounded-sm overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--dash-border)]">
+                <span className="text-[11px] font-bold uppercase tracking-[2px] text-[var(--dash-ink)]">Notifications</span>
+                {unreadCount > 0 && (
+                  <button onClick={markAllRead} className="text-[10px] text-[var(--dash-gold)] hover:opacity-80 font-bold uppercase tracking-wider">
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              <div className="max-h-[360px] overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="py-10 text-center text-[12px] text-[var(--dash-ink3)]">No notifications yet.</div>
+                ) : (
+                  notifications.map(n => (
+                    <div
+                      key={n.notif_id}
+                      onClick={() => !n.is_read && markOneRead(n.notif_id)}
+                      className={`px-4 py-3 border-b border-[var(--dash-border)] cursor-pointer hover:bg-[var(--dash-surface2)] transition-colors ${!n.is_read ? 'bg-[var(--dash-surface2)]' : ''}`}
+                    >
+                      <div className="flex items-start gap-2">
+                        {!n.is_read && <div className="w-1.5 h-1.5 rounded-full bg-[var(--dash-gold)] mt-1.5 shrink-0" />}
+                        <div className={!n.is_read ? '' : 'ml-3.5'}>
+                          <p className="text-[12px] font-bold text-[var(--dash-ink)] mb-0.5">{n.title}</p>
+                          <p className="text-[11px] text-[var(--dash-ink3)] leading-relaxed">{n.message}</p>
+                          <p className="text-[10px] text-[var(--dash-ink3)] mt-1 opacity-60">
+                            {new Date(n.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="tn-toggle" onClick={toggleTheme} title="Toggle Theme">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </div>
+        <div className="tn-user">
+          <div className="tn-uname">{user?.first_name || 'User'} {user?.last_name || ''}</div>
+          <div className="tn-role">{user?.role ? user.role.replace(/_/g, ' ') : 'Guest'}</div>
+        </div>
+        <div className="tn-av" onClick={handleSignOut} title="Sign Out" style={{ cursor: 'pointer' }}>
+          {user?.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}
+          {user?.last_name ? user.last_name.charAt(0).toUpperCase() : ''}
         </div>
       </div>
-    </header>
+    </nav>
   );
 }

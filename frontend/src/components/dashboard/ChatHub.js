@@ -129,7 +129,8 @@ export default function ChatHub({ requestId, currentUserId }) {
                   {msg.message_attachments && msg.message_attachments.length > 0 && (
                     <div className="mt-2 flex flex-col gap-2">
                       {msg.message_attachments.map(att => {
-                        const fileUrl = `${getBaseUrl()}/${att.file_path.replace(/\\/g, '/')}`;
+                        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+                        const fileUrl = `${apiBase}/chat/attachments/${att.attachment_id}`;
                         return (
                           <a 
                             key={att.attachment_id} 

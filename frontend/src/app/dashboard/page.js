@@ -25,8 +25,22 @@ function DashboardInner() {
   const [loading, setLoading] = useState(true);
   const [prefilledProgram, setPrefilledProgram] = useState(null);
   
-  // Default to the journey view as the main dashboard focus
-  const [activeTab, setActiveTab] = useState('journey'); 
+  // Read role from JWT immediately so we never flash the wrong view
+  const getInitialTab = () => {
+    if (typeof window === 'undefined') return 'journey';
+    const token = localStorage.getItem('token');
+    if (!token) return 'journey';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const role = payload.role;
+      if (role === 'director' || role === 'admin') return 'inbox';
+      if (role === 'program_manager') return 'pm_assign';
+      if (role === 'staff') return 'staff_active';
+    } catch {}
+    return 'journey'; // client default
+  };
+
+  const [activeTab, setActiveTab] = useState(getInitialTab); 
 
   const fetchUser = async () => {
     try {
@@ -42,12 +56,6 @@ function DashboardInner() {
         if (programParam) {
           setPrefilledProgram(programParam);
         }
-      } else if (data.role === 'director' || data.role === 'admin') {
-        setActiveTab('inbox');
-      } else if (data.role === 'program_manager') {
-        setActiveTab('pm_assign');
-      } else if (data.role === 'staff') {
-        setActiveTab('staff_active');
       }
     } catch { 
       localStorage.removeItem('token'); 
@@ -76,26 +84,26 @@ function DashboardInner() {
         />
       )}
       
-      {/* ── Full-screen app shell with Luxury White theme ── */}
-      <div className="fixed inset-0 z-10 flex flex-col font-sans bg-[#f8f9fa] overflow-hidden text-[#0f172a]">
+      {/* ── Full-screen app shell with Dashboard Theme ── */}
+      <div className="dashboard-theme fixed inset-0 z-10 flex flex-col font-sans overflow-hidden">
         
-        {/* ══ HEADER (Clean White Nav) ══ */}
+        {/* ══ HEADER (Top Nav) ══ */}
         <CyberHeader activeTab={activeTab} setActiveTab={setActiveTab} user={user} />
 
-        {/* ══ MAIN CANVAS ══ */}
-        <main className="flex-1 overflow-y-auto w-full max-w-[1400px] mx-auto px-10">
-          {activeTab === 'journey' && <JourneyView user={user} />}
-          {activeTab === 'new_request' && <RequestForm user={user} prefilledProgramId={prefilledProgram} />}
-          {activeTab === 'inbox' && <DirectorInbox user={user} activeTab={activeTab} />}
-          {activeTab === 'director_active' && <DirectorInbox user={user} activeTab={activeTab} />}
-          {activeTab === 'history' && <DirectorInbox user={user} activeTab={activeTab} />}
-          {activeTab === 'director_escalations' && <DirectorEscalationPanel user={user} />}
-          {activeTab === 'analytics' && <AnalyticsDashboard user={user} />}
-          {activeTab === 'admin_programs' && <AdminProgramsPanel user={user} />}
-          {activeTab === 'roster' && <RosterPanel user={user} />}
+        {/* ══ MAIN LAYOUT ══ */}
+        <div className="dash-layout">
+          {activeTab === 'journey' && <div className="dash-main px-10 py-6"><JourneyView user={user} /></div>}
+          {activeTab === 'new_request' && <div className="dash-main px-10 py-6"><RequestForm user={user} prefilledProgramId={prefilledProgram} /></div>}
+          
+          {(activeTab === 'inbox' || activeTab === 'director_active' || activeTab === 'history' || activeTab === 'director_escalations') && <DirectorInbox user={user} activeTab={activeTab} />}
+          
+          {activeTab === 'analytics' && <div className="dash-main px-10 py-6"><AnalyticsDashboard user={user} /></div>}
+          {activeTab === 'admin_programs' && <div className="dash-main px-10 py-6"><AdminProgramsPanel user={user} /></div>}
+          {activeTab === 'roster' && <div className="dash-main px-10 py-6"><RosterPanel user={user} /></div>}
+          
           {activeTab.startsWith('pm_') && <ProgramManagerWorkspace user={user} activeTab={activeTab} />}
           {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} />}
-        </main>
+        </div>
       </div>
     </>
   );

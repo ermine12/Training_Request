@@ -60,27 +60,34 @@ export default function RequestDetailPage() {
     if (id) fetchRequest();
   }, [id, router]);
 
-  // Determine stage progress
+  // Determine stage progress — derived from rejection_reason and request_approvals
+  // (the DB has no `status` column on training_requests)
   const getStageIndex = (req) => {
     if (!req) return 0;
-    if (req.status === 'declined') return -1;
-    if (req.status === 'approved') return 5;
 
     const currentApproval = req.request_approvals?.[0];
+
+    // Declined: explicit rejection reason OR the latest approval step was rejected
+    if (req.rejection_reason) return -1;
+    if (currentApproval?.status === 'rejected') return -1;
+
+    // Fully approved: PM final approval step is marked approved
+    if (currentApproval?.step === 'program_manager_final_approval' && currentApproval?.status === 'approved') return 5;
+
     if (!currentApproval) return 1;
 
     switch (currentApproval.step) {
-      case 'director_approval': 
-      case 'program_manager_initial_review': 
+      case 'director_approval':
+      case 'program_manager_initial_review':
         return 1;
-      case 'staff_assignment': 
+      case 'staff_assignment':
         return 2;
-      case 'staff_client_agreement': 
+      case 'staff_client_agreement':
         if (currentApproval.status === 'pending') return 3;
         return 4;
-      case 'program_manager_final_approval': 
+      case 'program_manager_final_approval':
         return 4;
-      default: 
+      default:
         return 1;
     }
   };
@@ -91,26 +98,26 @@ export default function RequestDetailPage() {
   }
 
   const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
-    let circleClass = "w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 bg-white font-bold transition-all z-10 relative ";
+    let circleClass = "w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 font-bold transition-all z-10 relative ";
     let textTitleClass = "font-bold mb-1 ";
     let textDescClass = "text-sm ";
 
     if (isDeclined) {
-      circleClass += "border-red-500 text-red-500";
+      circleClass += "border-red-500 text-red-500 bg-ink";
       textTitleClass += "text-red-600";
       textDescClass += "text-red-500";
     } else if (isActive) {
-      circleClass += "border-[#0f172a] text-[#0f172a] ring-4 ring-[#0f172a]/10";
-      textTitleClass += "text-[#0f172a]";
-      textDescClass += "text-gray-600";
+      circleClass += "border-gold text-gold ring-4 ring-gold/20 bg-ink";
+      textTitleClass += "text-cream";
+      textDescClass += "text-muted";
     } else if (isPast) {
-      circleClass += "border-[#0f172a] bg-[#0f172a] text-white";
-      textTitleClass += "text-[#0f172a]";
-      textDescClass += "text-gray-500";
+      circleClass += "border-gold bg-gold text-ink";
+      textTitleClass += "text-cream";
+      textDescClass += "text-muted";
     } else {
-      circleClass += "border-gray-200 text-gray-300";
-      textTitleClass += "text-gray-400";
-      textDescClass += "text-gray-400";
+      circleClass += "border-border text-dim bg-ink2";
+      textTitleClass += "text-dim";
+      textDescClass += "text-dim";
     }
 
     return (
@@ -131,33 +138,33 @@ export default function RequestDetailPage() {
   };
 
   return (
-    <div className="font-sans text-[#0f172a] bg-[#f8f9fa] min-h-screen pb-20">
+    <div className="font-sans text-cream bg-ink min-h-screen pb-20 transition-colors duration-300">
       <PublicNav />
 
       {/* Page header */}
       <div className="pt-20">
-        <div className="bg-white border-b border-gray-200 px-6 py-10">
+        <div className="bg-ink2 border-b border-border px-6 py-10 transition-colors duration-300">
           <div className="max-w-4xl mx-auto">
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-gray-400 uppercase tracking-[2px] font-bold mb-6">
-              <Link href="/my-requests" className="hover:text-[#0f172a] transition-colors">My Requests</Link>
+            <div className="flex items-center gap-2 text-xs text-dim uppercase tracking-[2px] font-bold mb-6">
+              <Link href="/my-requests" className="hover:text-gold transition-colors">My Requests</Link>
               <span>→</span>
-              <span className="text-[#0f172a]">#{id}</span>
+              <span className="text-gold">#{id}</span>
             </div>
             
             {loading ? (
-              <div className="w-48 h-10 bg-gray-100 animate-pulse rounded" />
+              <div className="w-48 h-10 bg-border animate-pulse rounded" />
             ) : request ? (
               <>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[3px] mb-2">
+                <p className="text-[10px] font-bold text-gold uppercase tracking-[3px] mb-2">
                   Request #{request.req_id} • {new Date(request.created_at).toLocaleDateString()}
                 </p>
-                <h1 className="font-serif text-3xl md:text-4xl text-[#0f172a] font-semibold leading-tight">
+                <h1 className="font-serif text-3xl md:text-4xl text-cream font-semibold leading-tight">
                   {request.training_field}
                 </h1>
               </>
             ) : (
-              <h1 className="font-serif text-3xl text-[#0f172a] font-semibold">Request Not Found</h1>
+              <h1 className="font-serif text-3xl text-cream font-semibold">Request Not Found</h1>
             )}
           </div>
         </div>
@@ -172,23 +179,23 @@ export default function RequestDetailPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="w-8 h-8 border-2 border-[#0f172a]/20 border-t-[#0f172a] rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-border border-t-gold rounded-full animate-spin" />
           </div>
         ) : request && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
             
             {/* Left Col: Timeline */}
             <div className="md:col-span-1">
-              <div className="bg-white border border-gray-200 p-8">
-                <h2 className="font-serif text-xl font-semibold mb-8 border-b border-gray-100 pb-4">Application Status</h2>
+              <div className="bg-ink2 border border-border p-8 sticky top-28 transition-colors duration-300">
+                <h2 className="font-serif text-xl font-semibold mb-8 border-b border-border pb-4">Application Status</h2>
                 
                 <div className="relative">
                   {/* Connecting Line */}
-                  <div className="absolute left-5 top-5 bottom-12 w-[2px] bg-gray-100 -ml-[1px]" />
+                  <div className="absolute left-5 top-5 bottom-12 w-[2px] bg-border -ml-[1px]" />
                   {/* Active Line Fill */}
                   {currentIndex > 0 && currentIndex !== -1 && (
                     <div 
-                      className="absolute left-5 top-5 w-[2px] bg-[#0f172a] -ml-[1px] transition-all duration-1000"
+                      className="absolute left-5 top-5 w-[2px] bg-gold -ml-[1px] transition-all duration-1000"
                       style={{ height: `${(currentIndex - 1) * 25}%` }} 
                     />
                   )}
@@ -211,12 +218,12 @@ export default function RequestDetailPage() {
 
                   {/* Dynamic Milestones shown when in negotiation or later */}
                   {currentIndex >= 3 && milestones.length > 0 && (
-                    <div className="ml-10 border-l-[2px] border-dashed border-gray-200 pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
+                    <div className="ml-10 border-l-[2px] border-dashed border-border pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
                        {milestones.map((m) => (
                          <div key={m.milestone_id} className="relative">
-                            <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#0f172a] border-[#0f172a]' : 'bg-white border-gray-300'}`} />
-                            <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-[#0f172a]' : 'text-gray-400'}`}>{m.title}</p>
-                            <p className="text-xs text-gray-400 uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
+                            <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-gold border-gold' : 'bg-ink border-dim'}`} />
+                            <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-cream' : 'text-dim'}`}>{m.title}</p>
+                            <p className="text-xs text-dim uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
                          </div>
                        ))}
                     </div>
@@ -254,20 +261,20 @@ export default function RequestDetailPage() {
             <div className="md:col-span-2 space-y-6">
               
               {currentIndex === -1 && (
-                <div className="bg-red-50 border border-red-200 p-8">
-                  <h3 className="font-bold text-red-800 mb-2">Application Declined</h3>
-                  <p className="text-red-700 text-sm">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
+                <div className="bg-red-900/10 border border-red-500/20 p-8">
+                  <h3 className="font-bold text-red-500 mb-2">Application Declined</h3>
+                  <p className="text-red-400 text-sm">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
                 </div>
               )}
 
               {currentIndex === 4 && (
-                <div className="bg-green-50 border border-green-200 p-8 flex items-start gap-4">
-                  <svg className="w-6 h-6 text-green-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="bg-green-900/10 border border-green-500/20 p-8 flex items-start gap-4">
+                  <svg className="w-6 h-6 text-green-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   <div>
-                    <h3 className="font-bold text-green-900 mb-2">Training Agreement is Ready</h3>
-                    <p className="text-green-800 text-sm mb-4">Your final training agreement has been drafted and is ready for signature.</p>
+                    <h3 className="font-bold text-green-500 mb-2">Training Agreement is Ready</h3>
+                    <p className="text-green-400 text-sm mb-4">Your final training agreement has been drafted and is ready for signature.</p>
                     <button 
                       onClick={async () => {
                         try {
@@ -278,7 +285,7 @@ export default function RequestDetailPage() {
                           alert(`Error: ${err.message}`);
                         }
                       }}
-                      className="bg-green-700 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-green-800 transition-colors"
+                      className="bg-green-600 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-green-700 transition-colors"
                     >
                       Review & Sign Document
                     </button>
@@ -287,16 +294,16 @@ export default function RequestDetailPage() {
               )}
 
               {currentIndex === 5 && (
-                <div className="bg-[#0f172a] border border-[#0f172a] p-8 flex items-start gap-4 rounded-2xl">
+                <div className="bg-gold border border-gold2 p-8 flex items-start gap-4 rounded-2xl">
                   <div className="text-3xl shrink-0">🎉</div>
                   <div>
-                    <h3 className="font-bold text-white text-xl mb-2">Training Program Confirmed!</h3>
-                    <p className="text-white/70 text-sm mb-1">Your training request has received <span className="text-white font-bold">final clearance</span> from the Program Manager.</p>
-                    <p className="text-white/70 text-sm">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
+                    <h3 className="font-bold text-ink text-xl mb-2">Training Program Confirmed!</h3>
+                    <p className="text-ink/80 text-sm mb-1">Your training request has received <span className="text-ink font-bold">final clearance</span> from the Program Manager.</p>
+                    <p className="text-ink/80 text-sm">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
                     {request.proposed_training_date && (
-                      <div className="mt-4 bg-white/10 border border-white/20 rounded-xl px-5 py-3 inline-block">
-                        <p className="text-[10px] font-bold text-white/50 uppercase tracking-[2px] mb-1">Scheduled Date</p>
-                        <p className="text-white font-bold text-lg">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                      <div className="mt-4 bg-ink/10 border border-ink/20 rounded-xl px-5 py-3 inline-block">
+                        <p className="text-[10px] font-bold text-ink/70 uppercase tracking-[2px] mb-1">Scheduled Date</p>
+                        <p className="text-ink font-bold text-lg">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                       </div>
                     )}
                   </div>
@@ -305,58 +312,64 @@ export default function RequestDetailPage() {
 
               {/* Chat Hub - show whenever a staff member is assigned to this request */}
               {request?.staff_id && currentUserId && (
-                <div className="bg-white border border-gray-200 p-8 mt-6">
-                  <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Negotiation Channel</h2>
-                  <p className="text-sm text-gray-500 mb-6">Communicate directly with your assigned staff member to finalize details.</p>
-                  <div className="h-[500px] border border-gray-200 rounded-xl overflow-hidden">
+                <div className="bg-ink2 border border-border p-8 mt-6 transition-colors duration-300">
+                  <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Negotiation Channel</h2>
+                  <p className="text-sm text-muted mb-6">Communicate directly with your assigned staff member to finalize details.</p>
+                  <div className="h-[500px] border border-border rounded-xl overflow-hidden">
                     <ChatHub requestId={id} currentUserId={currentUserId} />
                   </div>
                 </div>
               )}
 
-              <div className="bg-white border border-gray-200 p-8">
-                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Request Details</h2>
+              <div className="bg-ink2 border border-border p-8 transition-colors duration-300">
+                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Request Details</h2>
                 
                 <div className="grid grid-cols-2 gap-y-6 gap-x-8">
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Organization</p>
-                    <p className="font-medium text-[#0f172a]">{request.organization_name}</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Organization</p>
+                    <p className="font-medium text-cream">{request.organization_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Director/CEO</p>
-                    <p className="font-medium text-[#0f172a]">{request.ceo_name}</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Director/CEO</p>
+                    <p className="font-medium text-cream">{request.ceo_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Duration</p>
-                    <p className="font-medium text-[#0f172a]">{request.training_duration}</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Duration</p>
+                    <p className="font-medium text-cream">{request.training_duration}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Trainees</p>
-                    <p className="font-medium text-[#0f172a]">{request.trainee_count} personnel</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Trainees</p>
+                    <p className="font-medium text-cream">{request.trainee_count} personnel</p>
                   </div>
-                  <div className="col-span-2">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-1">Proposed Start Date</p>
-                    <p className="font-medium text-[#0f172a]">{request.proposed_training_date ? new Date(request.proposed_training_date).toLocaleDateString() : 'Not specified'}</p>
+                  <div className="col-span-2 sm:col-span-1">
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Proposed Start Date</p>
+                    <p className="font-medium text-cream">{request.proposed_training_date ? new Date(request.proposed_training_date).toLocaleDateString() : 'Not specified'}</p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Proposed End Date</p>
+                    <p className="font-medium text-cream">
+                      {request.proposed_end_date ? new Date(request.proposed_end_date).toLocaleDateString() : 'Not specified'}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white border border-gray-200 p-8">
-                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-gray-100 pb-4">Objectives & Notes</h2>
+              <div className="bg-ink2 border border-border p-8 transition-colors duration-300">
+                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Objectives & Notes</h2>
                 
                 <div className="space-y-6">
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2">Reason for Training</p>
-                    <p className="text-gray-600 text-sm leading-relaxed">{request.training_goal}</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Reason for Training</p>
+                    <p className="text-muted text-sm leading-relaxed">{request.training_goal}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2">Expected Information / Skills</p>
-                    <p className="text-gray-600 text-sm leading-relaxed">{request.expected_information}</p>
+                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Expected Information / Skills</p>
+                    <p className="text-muted text-sm leading-relaxed">{request.expected_information}</p>
                   </div>
                   {request.attachment_path && (
                     <div>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2">Attached Proposal</p>
-                      <a href={`http://localhost:3000/${request.attachment_path}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                      <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Attached Proposal</p>
+                      <a href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'}/requests/${request.req_id}/download`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-gold hover:text-gold2 font-medium">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                         </svg>

@@ -41,7 +41,7 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
       training_goal: true,
       expected_information: true,
       ceo_name: true,
-      status: true,
+      rejection_reason: true,
       staff_id: true,
       program_manager_id: true,
       director_id: true,
@@ -56,6 +56,16 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
       request_approvals: {
         orderBy: { created_at: 'desc' },
         take: 1
+      },
+      agreement_documents: {
+        select: {
+          doc_id: true,
+          status: true,
+          client_confirmed: true,
+          staff_confirmed: true,
+          reference_number: true,
+          created_at: true
+        }
       }
     },
     orderBy: { created_at: 'desc' }
@@ -79,10 +89,13 @@ router.post('/', authenticateToken, requireRoles(['client']), upload.single('att
   }
   const validatedData = result.data;
   
-  if (!req.file) {
-    return res.status(400).json({ error: 'Proposal attachment document is required.' });
+  const isCustomRequest = !validatedData.predefined_program_id;
+  
+  if (isCustomRequest && !req.file) {
+    return res.status(400).json({ error: 'Proposal attachment document is strictly required for custom requests.' });
   }
-  const attachmentPath = req.file.path;
+  
+  const attachmentPath = req.file ? req.file.path : null;
 
   // Find the single PM and single Director
   const pm = await prisma.users.findFirst({ where: { role: 'program_manager', is_active: true } });

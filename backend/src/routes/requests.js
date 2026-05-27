@@ -211,9 +211,13 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
     return res.status(400).json({ error: "Rejection reason is required" });
   }
 
-  // 1. Find the pending initial approval step
+  // 1. Find the pending initial approval or staff assignment step
   const approvalStep = await prisma.request_approvals.findFirst({
-    where: { request_id: id, step: 'director_approval', status: 'pending' }
+    where: { 
+      request_id: id, 
+      status: 'pending',
+      step: { in: ['director_approval', 'staff_assignment'] }
+    }
   });
 
   if (!approvalStep) {
@@ -305,8 +309,8 @@ router.post('/:id/director-review', authenticateToken, requireRoles(['director',
   }
 }));
 
-// POST /api/requests/:id/pm-assign - Assign Staff to a request
-router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager', 'admin']), asyncHandler(async (req, res) => {
+// POST /api/requests/:id/pm-assign - Assign Staff to a request (By PM or Director)
+router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager', 'director', 'admin']), asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { staff_id } = req.body;
   const user_id = req.user.user_id;
@@ -315,13 +319,17 @@ router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager'
     return res.status(400).json({ error: "Staff ID is required for assignment" });
   }
 
-  // Find the pending staff assignment step
+  // Find the pending assignment step (could be either director_approval initial state or staff_assignment state)
   const approvalStep = await prisma.request_approvals.findFirst({
-    where: { request_id: id, step: 'staff_assignment', status: 'pending' }
+    where: { 
+      request_id: id, 
+      status: 'pending',
+      step: { in: ['staff_assignment', 'director_approval'] }
+    }
   });
 
   if (!approvalStep) {
-    return res.status(400).json({ error: "Request is not pending Staff assignment" });
+    return res.status(400).json({ error: "Request is not pending Staff assignment or initial review" });
   }
 
   // Verify Staff exists
@@ -333,7 +341,7 @@ router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager'
   const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
 
   await prisma.$transaction(async (tx) => {
-    // 1. Update PM assignment step to Approved
+    // 1. Update assignment step to Approved
     await tx.request_approvals.update({
       where: { approval_id: approvalStep.approval_id },
       data: { status: 'approved', approved_by: user_id, approved_at: new Date() }

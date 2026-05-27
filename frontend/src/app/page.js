@@ -188,7 +188,7 @@ export default function Home() {
         ) : (
           <div className="pgrid">
             {programs.map((program, idx) => (
-              <div key={program.id} className="program-card">
+              <Link key={program.id} href={`/apply?program=${program.id}`} className="program-card block hover:scale-[1.02] transition-transform duration-300">
                 <div className="pc-iw">
                   <img
                     src={program.image || fallbackImages[idx % fallbackImages.length]}
@@ -202,12 +202,12 @@ export default function Home() {
                   <p className="pc-desc">{program.goal}</p>
                   <div className="pc-foot">
                     <span className="pc-dur">Duration: {program.standard_duration}</span>
-                    <Link href={`/apply?program=${program.id}`} className="pc-req">
+                    <span className="pc-req">
                       Request Now <span className="arr"></span>
-                    </Link>
+                    </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

@@ -182,9 +182,9 @@ function ApplyForm() {
                   <input type="date" name="proposed_end_date" value={formData.proposed_end_date} onChange={handleChange} className={inputClass} required />
                 </div>
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Training Proposal Document <span className="normal-case text-dim font-normal">{prefilledProgram ? '(Optional for predefined programs)' : '(Required)'}</span></label>
+                  <label className={labelClass}>Training Proposal Document <span className="normal-case text-dim font-normal">(Required)</span></label>
                   <div className="relative border border-dashed border-border bg-ink hover:border-gold transition-colors cursor-pointer">
-                    <input required={!prefilledProgram} type="file" name="attachment" accept=".pdf,.doc,.docx" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                    <input required type="file" name="attachment" accept=".pdf,.doc,.docx" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <div className="flex items-center gap-3 px-5 py-4">
                       <svg className="w-4 h-4 text-dim shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
                       <p className="text-sm text-dim">{formData.attachment ? <span className="text-cream font-medium">{formData.attachment.name}</span> : 'Click to attach PDF or DOCX'}</p>

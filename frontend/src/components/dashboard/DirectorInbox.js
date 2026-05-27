@@ -31,9 +31,9 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
           setSelectedReqId(null);
         }
       } else {
-        const [reqData, pmData] = await Promise.all([
+        const [reqData, staffData] = await Promise.all([
           handleFetch('/requests'),
-          handleFetch('/admin/users?role=program_manager')
+          handleFetch('/admin/users?role=staff')
         ]);
         
         // Filter requests based on activeTab
@@ -51,7 +51,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
         });
         
         setRequests(pendingReqs);
-        setProgramManagers(pmData.users || []);
+        setProgramManagers(staffData.users || []);
         
         if (pendingReqs.length > 0 && !selectedReqId) {
           setSelectedReqId(pendingReqs[0].req_id);
@@ -92,15 +92,22 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
 
     setActionLoading(true);
     try {
-      await handleFetch(`/requests/${selectedReqId}/director-review`, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: actionType,
-          program_manager_id: actionType === 'approve' ? selectedPM : undefined,
-          rejection_reason: actionType === 'reject' ? rejectionReason : undefined
-        }),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      if (actionType === 'assign') {
+        await handleFetch(`/requests/${selectedReqId}/pm-assign`, {
+          method: 'POST',
+          body: JSON.stringify({ staff_id: selectedPM }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+      } else {
+        await handleFetch(`/requests/${selectedReqId}/director-review`, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: actionType,
+            rejection_reason: rejectionReason
+          }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       
       // Reset state and refresh
       setShowRejectInput(false);
@@ -280,7 +287,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                       Please review the initial requirements and approve to move it to the assignment phase, or reject if it does not meet criteria.
                     </div>
                     
-                    {showRejectInput && (
+                    {showRejectInput ? (
                       <div className="mb-5">
                         <div className="ic-label text-[var(--dash-red)]">Rejection Reason</div>
                         <textarea 
@@ -289,28 +296,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                           placeholder="Provide a reason for rejecting this request..."
                           className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-4 text-[13px] outline-none focus:border-[var(--dash-red)] min-h-[100px]"
                         />
-                      </div>
-                    )}
-
-                    <div className="action-row">
-                      {!showRejectInput ? (
-                        <>
-                          <button 
-                            onClick={() => handleAction('approve')}
-                            disabled={actionLoading}
-                            className="dash-btn btn-gold flex-1"
-                          >
-                            {actionLoading ? 'Processing...' : 'Approve Request'}
-                          </button>
-                          <button 
-                            onClick={() => setShowRejectInput(true)}
-                            className="dash-btn btn-danger flex-1"
-                          >
-                            Reject Request
-                          </button>
-                        </>
-                      ) : (
-                        <>
+                        <div className="action-row mt-4">
                           <button 
                             onClick={() => setShowRejectInput(false)}
                             className="dash-btn btn-outline flex-1"
@@ -319,14 +305,46 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                           </button>
                           <button 
                             onClick={() => handleAction('reject')}
-                            disabled={actionLoading || !rejectionReason}
+                            disabled={actionLoading || !rejectionReason.trim()}
                             className="dash-btn btn-danger flex-1"
                           >
                             {actionLoading ? 'Processing...' : 'Confirm Rejection'}
                           </button>
-                        </>
-                      )}
-                    </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-end gap-5">
+                        <div className="flex-1">
+                          <label className="ic-label">Select Staff</label>
+                          <select 
+                            value={selectedPM}
+                            onChange={(e) => setSelectedPM(e.target.value)}
+                            className="w-full appearance-none bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)]"
+                          >
+                            <option value="">-- Choose available staff --</option>
+                            {programManagers.map(staff => (
+                              <option key={staff.user_id} value={staff.user_id}>{staff.first_name} {staff.last_name} ({staff.email})</option>
+                            ))}
+                          </select>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <button 
+                            onClick={() => handleAction('assign')}
+                            disabled={actionLoading || !selectedPM}
+                            className="dash-btn btn-gold px-6"
+                          >
+                            {actionLoading ? '...' : 'Assign Staff'}
+                          </button>
+                          <button 
+                            onClick={() => setShowRejectInput(true)}
+                            className="dash-btn btn-danger px-6"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : activeTab === 'director_escalations' && selectedReq.escalation ? (
                   <div className="status-card mt-6 border border-[var(--dash-red)] bg-[#fff5f5] dark:bg-[#2a1111]">

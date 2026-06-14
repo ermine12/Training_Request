@@ -21,7 +21,7 @@ const storage = multer.diskStorage({
   }
 });
 
-// File Filtering (Strict: Word and PDF only)
+// File Filtering (Strict: Word and PDF only — for proposal documents)
 const fileFilter = (req, file, cb) => {
   const allowedTypes = [
     'application/pdf',
@@ -36,6 +36,38 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
+// File Filtering (Permissive: for chat attachments — images, docs, spreadsheets, etc.)
+const chatFileFilter = (req, file, cb) => {
+  const allowedTypes = [
+    // Documents
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    // Spreadsheets
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    // Images
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'image/svg+xml',
+    // Text
+    'text/plain',
+    'text/csv',
+    // Archives
+    'application/zip',
+    'application/x-zip-compressed',
+  ];
+
+  if (allowedTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Invalid file type. Allowed: images, PDF, Word, Excel, text, CSV, ZIP.'), false);
+  }
+};
+
+// Strict uploader — for proposal/agreement documents
 const upload = multer({
   storage: storage,
   fileFilter: fileFilter,
@@ -44,4 +76,14 @@ const upload = multer({
   }
 });
 
+// Permissive uploader — for chat attachments
+const uploadChat = multer({
+  storage: storage,
+  fileFilter: chatFileFilter,
+  limits: {
+    fileSize: 20 * 1024 * 1024 // 20MB Limit
+  }
+});
+
 module.exports = upload;
+module.exports.uploadChat = uploadChat;

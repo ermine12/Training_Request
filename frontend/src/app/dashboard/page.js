@@ -33,7 +33,8 @@ function DashboardInner() {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       const role = payload.role;
-      if (role === 'director' || role === 'admin') return 'inbox';
+      if (role === 'admin') return 'analytics';
+      if (role === 'director') return 'inbox';
       if (role === 'program_manager') return 'pm_assign';
       if (role === 'staff') return 'staff_active';
     } catch {}

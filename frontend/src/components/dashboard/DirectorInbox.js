@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
 import VerticalStepper from './VerticalStepper';
+import DownloadAttachment from './DownloadAttachment';
 
 export default function DirectorInbox({ user, activeTab = 'inbox' }) {
   const [requests, setRequests] = useState([]);
@@ -14,6 +15,14 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [milestones, setMilestones] = useState([]);
+  const [meetingDate, setMeetingDate] = useState('');
+  const [meetingTime, setMeetingTime] = useState('');
+  const [meetingLocation, setMeetingLocation] = useState('');
+  const [meetingNotes, setMeetingNotes] = useState('');
+  const [showMeetingForm, setShowMeetingForm] = useState(false);
+  const [meetingSuccess, setMeetingSuccess] = useState(false);
+  const [meetingScheduled, setMeetingScheduled] = useState(false);
+  const [meetingInfo, setMeetingInfo] = useState(null);
 
   const fetchInboxData = async () => {
     try {
@@ -42,7 +51,11 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
           if (activeTab === 'inbox') {
             return approval && approval.step === 'director_approval' && approval.status === 'pending';
           } else if (activeTab === 'director_active') {
-            return approval && (approval.step === 'staff_assignment' || approval.step === 'staff_client_agreement' || approval.step === 'program_manager_final_approval');
+            return approval && (
+              approval.step === 'staff_assignment' || 
+              approval.step === 'staff_client_agreement' || 
+              (approval.step === 'program_manager_final_approval' && approval.status === 'pending')
+            );
           } else if (activeTab === 'history') {
             return (approval && approval.step === 'program_manager_final_approval' && approval.status === 'approved') || 
                    (approval && approval.status === 'rejected');
@@ -83,6 +96,24 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
       setMilestones([]);
     }
   }, [selectedReqId, activeTab]);
+
+  // Check if a meeting has been scheduled for the selected request
+  useEffect(() => {
+    if (selectedReqId) {
+      handleFetch(`/notifications/meeting-status/${selectedReqId}`)
+        .then(res => {
+          setMeetingScheduled(res.scheduled);
+          setMeetingInfo(res.meeting);
+        })
+        .catch(() => {
+          setMeetingScheduled(false);
+          setMeetingInfo(null);
+        });
+    } else {
+      setMeetingScheduled(false);
+      setMeetingInfo(null);
+    }
+  }, [selectedReqId]);
 
   const handleAction = async (actionType) => {
     if (actionType === 'reject' && !rejectionReason.trim()) {
@@ -143,6 +174,56 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
       
       setRejectionReason('');
       await fetchInboxData();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleFinalClearance = async (action = 'approve') => {
+    setActionLoading(true);
+    try {
+      await handleFetch(`/requests/${selectedReqId}/pm-final`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, rejection_reason: action === 'reject' ? rejectionReason : null })
+      });
+      if (action === 'reject') {
+        setShowRejectInput(false);
+        setRejectionReason('');
+      }
+      await fetchInboxData();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleScheduleMeeting = async () => {
+    if (!meetingDate) return alert('Please fill in the date.');
+    setActionLoading(true);
+    try {
+      await handleFetch('/notifications/schedule-meeting', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          request_id: selectedReqId,
+          meeting_date: meetingDate,
+          meeting_time: meetingTime,
+          location: meetingLocation,
+          notes: meetingNotes
+        })
+      });
+      setMeetingSuccess(true);
+      setShowMeetingForm(false);
+      setMeetingDate(''); setMeetingTime(''); setMeetingLocation(''); setMeetingNotes('');
+      // Immediately refresh meeting status so Grant button unlocks
+      const statusRes = await handleFetch(`/notifications/meeting-status/${selectedReqId}`);
+      setMeetingScheduled(statusRes.scheduled);
+      setMeetingInfo(statusRes.meeting);
+      setTimeout(() => setMeetingSuccess(false), 4000);
     } catch (err) {
       alert(`Error: ${err.message}`);
     } finally {
@@ -276,6 +357,14 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                   </div>
                 </div>
 
+                <div className="mb-6">
+                  <DownloadAttachment 
+                    requestId={selectedReq.req_id} 
+                    attachmentPath={selectedReq.attachment_path} 
+                    label="Client Proposal Document"
+                  />
+                </div>
+
                 {/* ACTION HUB */}
                 {activeTab === 'inbox' ? (
                   <div className="status-card mt-6">
@@ -384,7 +473,167 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                       </button>
                     </div>
                   </div>
+                ) : activeTab === 'director_active' && selectedReq.request_approvals?.[0]?.step === 'program_manager_final_approval' && selectedReq.request_approvals?.[0]?.status === 'pending' ? (
+                  <div className="status-card mt-6">
+                    <div className="sc-top">
+                      <div className="sc-dot"></div>
+                      <div className="sc-title">Final Clearance Required</div>
+                    </div>
+                    <div className="sc-body mb-5">
+                      Both the Client and Staff have signed the draft agreement. Review the details and grant final clearance to finalize the program, or decline it.
+                    </div>
+
+                    {selectedReq.request_approvals?.[0]?.comments && (
+                      <div className="mb-5 p-4 rounded bg-blue-900/10 border border-blue-500/20 text-blue-100">
+                        <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-2">Message from Staff</div>
+                        <div className="text-[13px] leading-relaxed italic">"{selectedReq.request_approvals[0].comments}"</div>
+                      </div>
+                    )}
+
+                    <div className="mb-4">
+                      {meetingScheduled ? (
+                        meetingInfo && (
+                          <div className="p-3 rounded border border-green-700 bg-green-950/20 text-green-400 text-[12px]">
+                            <div className="font-bold mb-0.5">📅 Meeting Scheduled</div>
+                            <div className="opacity-90">
+                              {new Date(meetingInfo.created_at).toLocaleDateString()} — {meetingInfo.message.split('Date:')[1] || meetingInfo.message}
+                            </div>
+                          </div>
+                        )
+                      ) : (
+                        <div className="p-3 rounded border border-amber-600 bg-amber-900/20 text-amber-400 text-[12px] flex items-start gap-2">
+                          <span className="shrink-0">⚠️</span>
+                          <div>
+                            <div className="font-bold mb-0.5">Meeting Required</div>
+                            <div className="opacity-80">You must schedule a meeting with the client before granting final clearance. Use the <strong>Schedule Meeting</strong> card below.</div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {showRejectInput ? (
+                      <div className="mb-5">
+                        <div className="ic-label text-[var(--dash-red)]">Rejection Reason</div>
+                        <textarea
+                          value={rejectionReason}
+                          onChange={e => setRejectionReason(e.target.value)}
+                          className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-4 text-[13px] outline-none focus:border-[var(--dash-red)] min-h-[100px]"
+                          placeholder="Reason for declining final clearance..."
+                        />
+                        <div className="action-row mt-4">
+                          <button
+                            onClick={() => setShowRejectInput(false)}
+                            className="dash-btn btn-outline flex-1"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => handleFinalClearance('reject')}
+                            disabled={actionLoading || !rejectionReason.trim()}
+                            className="dash-btn btn-danger flex-1"
+                          >
+                            {actionLoading ? '...' : 'Confirm Rejection'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex gap-4">
+                        <button 
+                          onClick={() => setShowRejectInput(true)}
+                          className="dash-btn btn-outline flex-1 text-[var(--dash-red)] border-[var(--dash-redbg)] hover:bg-[var(--dash-redbg)]"
+                        >
+                          Decline
+                        </button>
+                        <button 
+                          onClick={() => handleFinalClearance('approve')}
+                          disabled={actionLoading || !meetingScheduled}
+                          title={!meetingScheduled ? 'Schedule a meeting with the client first' : ''}
+                          className={`dash-btn flex-1 ${meetingScheduled ? 'btn-gold' : 'opacity-40 cursor-not-allowed bg-gray-500 text-white border-gray-500'}`}
+                        >
+                          {actionLoading ? 'Processing...' : 'Grant Final Clearance'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 ) : null}
+
+                {/* Meeting Scheduler — visible when a request is selected (inbox or active) */}
+                {selectedReqId && (activeTab === 'inbox' || activeTab === 'director_active') && (
+                  <div className="status-card mt-4" style={{ borderColor: 'var(--dash-gold)', borderLeftWidth: '3px' }}>
+                    <div className="sc-top">
+                      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-[var(--dash-gold)] mr-2 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                      <div className="sc-title text-[var(--dash-gold)]">Schedule Meeting with Client</div>
+                    </div>
+
+                    {meetingSuccess && (
+                      <div className="mb-4 p-3 bg-green-900/30 border border-green-700 text-green-400 text-[12px] rounded">
+                        ✅ Meeting invitation sent to the client successfully!
+                      </div>
+                    )}
+
+                    {showMeetingForm ? (
+                      <div className="space-y-3 mt-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <div className="ic-label">Date *</div>
+                            <input
+                              type="date"
+                              value={meetingDate}
+                              onChange={e => setMeetingDate(e.target.value)}
+                              className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)]"
+                            />
+                          </div>
+                          <div>
+                            <div className="ic-label">Time (Optional)</div>
+                            <input
+                              type="time"
+                              value={meetingTime}
+                              onChange={e => setMeetingTime(e.target.value)}
+                              className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)]"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="ic-label">Location / Venue</div>
+                          <input
+                            type="text"
+                            value={meetingLocation}
+                            onChange={e => setMeetingLocation(e.target.value)}
+                            placeholder="e.g. Conference Room A, Head Office"
+                            className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)]"
+                          />
+                        </div>
+                        <div>
+                          <div className="ic-label">Additional Notes</div>
+                          <textarea
+                            value={meetingNotes}
+                            onChange={e => setMeetingNotes(e.target.value)}
+                            placeholder="Any additional instructions for the client..."
+                            rows={2}
+                            className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)] resize-none"
+                          />
+                        </div>
+                        <div className="action-row">
+                          <button onClick={() => setShowMeetingForm(false)} className="dash-btn btn-outline flex-1">Cancel</button>
+                          <button
+                            onClick={handleScheduleMeeting}
+                            disabled={actionLoading || !meetingDate}
+                            className="dash-btn btn-gold flex-1"
+                          >
+                            {actionLoading ? 'Sending...' : 'Send Invitation'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setShowMeetingForm(true)}
+                        className="dash-btn btn-outline w-full mt-3 text-[var(--dash-gold)] border-[var(--dash-gold)] hover:bg-[var(--dash-gold)] hover:text-black"
+                      >
+                        📅 Schedule Meeting
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Right Sidebar: Stepper */}

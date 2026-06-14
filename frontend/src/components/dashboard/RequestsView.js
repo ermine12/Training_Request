@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
+import DownloadAttachment from './DownloadAttachment';
 
 const GLASS = {
   background: 'rgba(255, 255, 255, 0.03)',
@@ -167,6 +168,16 @@ export default function RequestsView({ user }) {
                   <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
                     <p className="text-[11px] font-bold text-red-400 uppercase tracking-wider mb-1">Reason for Rejection</p>
                     <p className="text-[13px] text-red-200">{req.rejection_reason}</p>
+                  </div>
+                )}
+                
+                {req.attachment_path && (
+                  <div className="mt-4 pt-4 border-t border-white/10">
+                    <DownloadAttachment 
+                      requestId={req.req_id} 
+                      attachmentPath={req.attachment_path} 
+                      label="Proposal Document"
+                    />
                   </div>
                 )}
               </div>

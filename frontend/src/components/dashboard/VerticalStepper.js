@@ -42,7 +42,7 @@ const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
   );
 };
 
-export default function VerticalStepper({ request, currentApproval, milestones = [], agreement = null }) {
+export default function VerticalStepper({ request, currentApproval, milestones = [], agreement = null, onToggleMilestone }) {
   const getStageIndex = () => {
     if (!request) return 0;
     
@@ -102,8 +102,8 @@ export default function VerticalStepper({ request, currentApproval, milestones =
         />
         <Step 
           number="2" 
-          title="Assigned" 
-          desc="Assigned to a Program Manager for resource allocation."
+          title="Staff Assigned" 
+          desc="Staff is assigned for negotiation and resource allocation."
           isActive={currentIndex === 2}
           isPast={currentIndex > 2}
         />
@@ -111,13 +111,22 @@ export default function VerticalStepper({ request, currentApproval, milestones =
         {/* Dynamic Milestones shown when in negotiation or later */}
         {currentIndex >= 3 && milestones.length > 0 && (
           <div className="ml-8 border-l-[2px] border-dashed border-[var(--dash-border)] pl-6 pb-6 pt-2 space-y-4 mt-2 relative">
-             {milestones.map((m) => (
-               <div key={m.milestone_id} className="relative">
-                  <div className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[var(--dash-gold)] border-[var(--dash-gold)]' : 'bg-[var(--dash-surface)] border-[var(--dash-dim)]'}`} />
-                  <p className={`text-xs font-bold ${m.status === 'agreed' ? 'text-[var(--dash-ink)]' : 'text-[var(--dash-dim)]'}`}>{m.title}</p>
-                  <p className="text-[10px] text-[var(--dash-dim)] uppercase tracking-widest mt-0.5">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
-               </div>
-             ))}
+             {milestones.map((m) => {
+               const isClickable = !!onToggleMilestone;
+               return (
+                 <div 
+                   key={m.milestone_id} 
+                   className={`relative ${isClickable ? 'cursor-pointer group' : ''}`}
+                   onClick={() => isClickable && onToggleMilestone(m.milestone_id, m.status)}
+                 >
+                    <div className={`absolute -left-[31px] top-1 w-3 h-3 rounded-full border-2 transition-colors ${m.status === 'agreed' ? 'bg-[var(--dash-gold)] border-[var(--dash-gold)]' : 'bg-[var(--dash-surface)] border-[var(--dash-dim)]'} ${isClickable && 'group-hover:border-[var(--dash-gold)] group-hover:bg-[var(--dash-gold)] group-hover:bg-opacity-50'}`} />
+                    <p className={`text-xs font-bold transition-colors ${m.status === 'agreed' ? 'text-[var(--dash-ink)]' : 'text-[var(--dash-dim)]'} ${isClickable && 'group-hover:text-[var(--dash-gold)]'}`}>{m.title}</p>
+                    <p className={`text-[10px] uppercase tracking-widest mt-0.5 transition-colors ${m.status === 'agreed' ? 'text-[var(--dash-gold)]' : 'text-[var(--dash-dim)]'}`}>
+                      {m.status === 'agreed' ? 'Agreed' : (isClickable ? 'Click to mark agreed' : 'Pending Review')}
+                    </p>
+                 </div>
+               );
+             })}
           </div>
         )}
 
@@ -140,7 +149,7 @@ export default function VerticalStepper({ request, currentApproval, milestones =
         />
         <Step 
           number="5" 
-          title="Finalized" 
+          title="Scheduled" 
           desc="Training cleared and scheduled."
           isActive={currentIndex === 5}
           isPast={currentIndex > 5}

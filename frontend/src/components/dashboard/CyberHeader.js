@@ -11,9 +11,17 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
 
   const getTabClass = (tabName) => activeTab === tabName ? 'on' : '';
 
+  // Load and apply theme from localStorage on mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('app-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }, []);
+
   const toggleTheme = () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    document.documentElement.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const nextTheme = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    localStorage.setItem('app-theme', nextTheme);
   };
 
   const fetchNotifications = async () => {
@@ -66,9 +74,12 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
 
   return (
     <nav className="topnav relative z-50">
-      <a href="#" className="tn-logo" onClick={(e) => e.preventDefault()}>
-        <div className="tn-logo-icon">T</div>
-        <div className="tn-logo-text">TRAIN<span>REQ</span></div>
+      <a href="#" className="tn-logo" onClick={(e) => e.preventDefault()} style={{ padding: 0, background: 'none', border: 'none' }}>
+        <img
+          src="/logo-transparent.png"
+          alt="SSGI"
+          style={{ height: '56px', width: 'auto', objectFit: 'contain' }}
+        />
       </a>
 
       <ul className="tn-nav">
@@ -88,7 +99,13 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
             <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
             <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Roster</button></li>
           </>
-        ) : (user?.role === 'director' || user?.role === 'admin') ? (
+        ) : user?.role === 'admin' ? (
+          <>
+            <li><button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Overview & Analytics</button></li>
+            <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
+            <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>User Roster</button></li>
+          </>
+        ) : user?.role === 'director' ? (
           <>
             <li><button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Inbox</button></li>
             <li><button onClick={() => setActiveTab('director_active')} className={getTabClass('director_active')}>Active</button></li>

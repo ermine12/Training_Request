@@ -3,6 +3,7 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const { uploadChat } = require('../middleware/upload');
 const path = require('path');
 const fs = require('fs');
 
@@ -61,7 +62,7 @@ router.get('/:requestId', authenticateToken, verifyChatAccess, asyncHandler(asyn
 }));
 
 // POST /api/chat/:requestId - Send a new message with optional attachment
-router.post('/:requestId', authenticateToken, verifyChatAccess, upload.single('attachment'), asyncHandler(async (req, res) => {
+router.post('/:requestId', authenticateToken, verifyChatAccess, uploadChat.single('attachment'), asyncHandler(async (req, res) => {
   const { requestId } = req.params;
   const { message } = req.body;
   const userId = req.user.user_id;

@@ -40,6 +40,27 @@ router.put('/milestones/:milestoneId', authenticateToken, requireRoles(['staff',
     return res.status(404).json({ error: "Milestone not found" });
   }
 
+  // Fetch all milestones for this request to check dependencies
+  const allMilestones = await prisma.negotiation_milestones.findMany({
+    where: { request_id: milestone.request_id }
+  });
+
+  const targetMilestone = allMilestones.find(m => m.milestone_id === milestoneId);
+  
+  if (status === 'agreed' && targetMilestone.title === 'Contract Sign-off') {
+    const scheduleMilestone = allMilestones.find(m => m.title === 'Logistics & Schedule');
+    if (scheduleMilestone && scheduleMilestone.status !== 'agreed') {
+      return res.status(400).json({ error: 'You must agree on Logistics & Schedule before approving Contract Sign-off.' });
+    }
+  }
+
+  if (status === 'pending' && targetMilestone.title === 'Logistics & Schedule') {
+    const signoffMilestone = allMilestones.find(m => m.title === 'Contract Sign-off');
+    if (signoffMilestone && signoffMilestone.status === 'agreed') {
+      return res.status(400).json({ error: 'You cannot revert Logistics & Schedule to pending while Contract Sign-off is agreed.' });
+    }
+  }
+
   const updatedMilestone = await prisma.negotiation_milestones.update({
     where: { milestone_id: milestoneId },
     data: { status, updated_at: new Date() }

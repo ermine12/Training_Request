@@ -56,6 +56,7 @@ router.post('/:requestId/propose', authenticateToken, requireRoles(['staff', 'ad
 // POST /api/agreements/:requestId/sign - Sign the agreement
 router.post('/:requestId/sign', authenticateToken, asyncHandler(async (req, res) => {
   const { requestId } = req.params;
+  const { staff_message } = req.body || {};
   const userId = req.user.user_id;
   const role = req.user.role;
 
@@ -110,7 +111,8 @@ router.post('/:requestId/sign', authenticateToken, asyncHandler(async (req, res)
           request_id: requestId,
           step: 'program_manager_final_approval',
           status: 'pending',
-          assigned_to: request.program_manager_id
+          assigned_to: request.program_manager_id,
+          comments: staff_message || null
         }
       });
 

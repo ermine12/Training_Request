@@ -26,9 +26,13 @@ export default function RequestDetailPage() {
       return;
     }
 
-    // Decode userId from JWT token directly — no extra network call needed
+    // Decode userId and role from JWT token directly — no extra network call needed
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload.role && payload.role !== 'client') {
+        router.push('/dashboard');
+        return;
+      }
       setCurrentUserId(payload.user_id || payload.id || payload.sub);
     } catch (e) {
       console.warn('Could not decode token', e);
@@ -95,29 +99,27 @@ export default function RequestDetailPage() {
   let currentIndex = getStageIndex(request);
   if (agreement && agreement.status === 'pending_signature') {
     currentIndex = 4;
-  }
-
-  const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
-    let circleClass = "w-10 h-10 rounded-full flex items-center justify-center border-2 shrink-0 font-bold transition-all z-10 relative ";
-    let textTitleClass = "font-bold mb-1 ";
-    let textDescClass = "text-sm ";
+  }  const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
+    let circleClass = "relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-white transition-all duration-500 font-bold text-sm ";
+    let textTitleClass = "font-bold text-[15px] transition-colors duration-500 mb-1 ";
+    let textDescClass = "text-[13px] leading-relaxed transition-colors duration-500 max-w-[260px] ";
 
     if (isDeclined) {
-      circleClass += "border-red-500 text-red-500 bg-ink";
+      circleClass += "border-red-500 text-red-500";
       textTitleClass += "text-red-600";
-      textDescClass += "text-red-500";
+      textDescClass += "text-red-500/80";
     } else if (isActive) {
-      circleClass += "border-gold text-gold ring-4 ring-gold/20 bg-ink";
-      textTitleClass += "text-cream";
-      textDescClass += "text-muted";
+      circleClass += "border-[#C9822B] text-white bg-[#C9822B] shadow-[0_4px_12px_rgba(201,130,43,0.25)]";
+      textTitleClass += "text-[#C9822B]";
+      textDescClass += "text-gray-700";
     } else if (isPast) {
-      circleClass += "border-gold bg-gold text-ink";
-      textTitleClass += "text-cream";
-      textDescClass += "text-muted";
+      circleClass += "border-[#C9822B] bg-[#C9822B] text-white";
+      textTitleClass += "text-gray-900";
+      textDescClass += "text-gray-500";
     } else {
-      circleClass += "border-border text-dim bg-ink2";
-      textTitleClass += "text-dim";
-      textDescClass += "text-dim";
+      circleClass += "border-gray-200 text-gray-400";
+      textTitleClass += "text-gray-400";
+      textDescClass += "text-gray-400";
     }
 
     return (
@@ -138,64 +140,64 @@ export default function RequestDetailPage() {
   };
 
   return (
-    <div className="font-sans text-cream bg-ink min-h-screen pb-20 transition-colors duration-300">
-      <PublicNav />
+    <div className="font-sans text-gray-900 bg-[#F8F5F0] min-h-screen pb-20">
+      <div className="page-nav-wrapper">
+        <PublicNav />
+      </div>
 
       {/* Page header */}
-      <div className="pt-20">
-        <div className="bg-ink2 border-b border-border px-6 py-10 transition-colors duration-300">
-          <div className="max-w-4xl mx-auto">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-dim uppercase tracking-[2px] font-bold mb-6">
-              <Link href="/my-requests" className="hover:text-gold transition-colors">My Requests</Link>
-              <span>→</span>
-              <span className="text-gold">#{id}</span>
-            </div>
-            
-            {loading ? (
-              <div className="w-48 h-10 bg-border animate-pulse rounded" />
-            ) : request ? (
-              <>
-                <p className="text-[10px] font-bold text-gold uppercase tracking-[3px] mb-2">
-                  Request #{request.req_id} • {new Date(request.created_at).toLocaleDateString()}
-                </p>
-                <h1 className="font-serif text-3xl md:text-4xl text-cream font-semibold leading-tight">
-                  {request.training_field}
-                </h1>
-              </>
-            ) : (
-              <h1 className="font-serif text-3xl text-cream font-semibold">Request Not Found</h1>
-            )}
+      <div className="pt-8">
+        <div className="max-w-4xl mx-auto px-6 mb-10">
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-[3px] font-bold mb-8">
+            <Link href="/my-requests" className="hover:text-[#C9822B] transition-colors">My Requests</Link>
+            <span>→</span>
+            <span className="text-[#C9822B]">#{id}</span>
           </div>
+          
+          {loading ? (
+            <div className="w-48 h-10 bg-gray-200 animate-pulse rounded" />
+          ) : request ? (
+            <>
+              <p className="text-[10px] font-bold text-[#C9822B] uppercase tracking-[3px] mb-3">
+                Request #{request.req_id} • {new Date(request.created_at).toLocaleDateString()}
+              </p>
+              <h1 className="font-serif text-3xl md:text-5xl text-[#0A1930] font-bold leading-tight">
+                {request.training_field}
+              </h1>
+            </>
+          ) : (
+            <h1 className="font-serif text-3xl text-[#0A1930] font-bold">Request Not Found</h1>
+          )}
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-12">
+      <div className="max-w-4xl mx-auto px-6">
         {error && (
           <div className="mb-8 border border-red-200 bg-red-50 px-6 py-4">
-            <p className="text-red-600 text-sm font-medium">{error}</p>
+            <p className="text-red-600 text-[13px] font-medium font-sans">{error}</p>
           </div>
         )}
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="w-8 h-8 border-2 border-border border-t-gold rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-gray-200 border-t-[#C9822B] rounded-full animate-spin" />
           </div>
         ) : request && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
             
-            {/* Left Col: Timeline */}
+            {/* Left Col: Timeline — light luxury panel */}
             <div className="md:col-span-1">
-              <div className="bg-ink2 border border-border p-8 sticky top-28 transition-colors duration-300">
-                <h2 className="font-serif text-xl font-semibold mb-8 border-b border-border pb-4">Application Status</h2>
+              <div className="bg-[#FDFCFB] border border-[#EBE6DD] p-8 sticky top-8 shadow-sm">
+                <h2 className="font-serif text-xl font-semibold mb-8 border-b border-[#EBE6DD] pb-4 text-[#0A1930]">Application Status</h2>
                 
                 <div className="relative">
                   {/* Connecting Line */}
-                  <div className="absolute left-5 top-5 bottom-12 w-[2px] bg-border -ml-[1px]" />
+                  <div className="absolute left-5 top-5 bottom-12 w-[2px] bg-gray-200 -ml-[1px]" />
                   {/* Active Line Fill */}
                   {currentIndex > 0 && currentIndex !== -1 && (
                     <div 
-                      className="absolute left-5 top-5 w-[2px] bg-gold -ml-[1px] transition-all duration-1000"
+                      className="absolute left-5 top-5 w-[2px] bg-[#C9822B] -ml-[1px] transition-all duration-1000"
                       style={{ height: `${(currentIndex - 1) * 25}%` }} 
                     />
                   )}
@@ -210,21 +212,21 @@ export default function RequestDetailPage() {
                   />
                   <Step 
                     number="2" 
-                    title="Assigned" 
-                    desc="Assigned to a Program Manager for resource allocation."
+                    title="Staff Assigned" 
+                    desc="Staff is assigned for negotiation and resource allocation."
                     isActive={currentIndex === 2}
                     isPast={currentIndex > 2}
                   />
 
                   {/* Dynamic Milestones shown when in negotiation or later */}
                   {currentIndex >= 3 && milestones.length > 0 && (
-                    <div className="ml-10 border-l-[2px] border-dashed border-border pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
+                    <div className="ml-10 border-l-[2px] border-dashed border-gray-200 pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
                        {milestones.map((m) => (
-                         <div key={m.milestone_id} className="relative">
-                            <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-gold border-gold' : 'bg-ink border-dim'}`} />
-                            <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-cream' : 'text-dim'}`}>{m.title}</p>
-                            <p className="text-xs text-dim uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
-                         </div>
+                          <div key={m.milestone_id} className="relative">
+                             <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#C9822B] border-[#C9822B]' : 'bg-white border-gray-300'}`} />
+                             <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-gray-900' : 'text-gray-400'}`}>{m.title}</p>
+                             <p className="text-xs text-gray-400 uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
+                          </div>
                        ))}
                     </div>
                   )}
@@ -248,7 +250,7 @@ export default function RequestDetailPage() {
                   />
                   <Step 
                     number="5" 
-                    title="Training Scheduled" 
+                    title="Scheduled" 
                     desc="Everything finalized. See you at the institute!"
                     isActive={currentIndex === 5}
                     isPast={currentIndex > 5}
@@ -258,118 +260,147 @@ export default function RequestDetailPage() {
             </div>
 
             {/* Right Col: Details */}
-            <div className="md:col-span-2 space-y-6">
+            <div className="md:col-span-2 space-y-8">
               
               {currentIndex === -1 && (
-                <div className="bg-red-900/10 border border-red-500/20 p-8">
-                  <h3 className="font-bold text-red-500 mb-2">Application Declined</h3>
-                  <p className="text-red-400 text-sm">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
+                <div className="bg-red-50 border border-red-200 p-8 shadow-sm">
+                  <h3 className="font-bold text-red-600 mb-2 font-sans">Application Declined</h3>
+                  <p className="text-red-500 text-[14px] font-sans">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
                 </div>
               )}
 
               {currentIndex === 4 && (
-                <div className="bg-green-900/10 border border-green-500/20 p-8 flex items-start gap-4">
-                  <svg className="w-6 h-6 text-green-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <div>
-                    <h3 className="font-bold text-green-500 mb-2">Training Agreement is Ready</h3>
-                    <p className="text-green-400 text-sm mb-4">Your final training agreement has been drafted and is ready for signature.</p>
-                    <button 
-                      onClick={async () => {
-                        try {
-                          await handleFetch(`/agreements/${id}/sign`, { method: 'POST' });
-                          alert('Agreement signed successfully!');
-                          window.location.reload();
-                        } catch (err) {
-                          alert(`Error: ${err.message}`);
-                        }
-                      }}
-                      className="bg-green-600 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-green-700 transition-colors"
-                    >
-                      Review & Sign Document
-                    </button>
-                  </div>
+                <div className="bg-white border border-gray-100 shadow-sm p-8">
+                  <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Agreement Status</h2>
+                  
+                  {agreement?.client_confirmed ? (
+                    <div className="bg-orange-50 border border-orange-100 p-6 flex items-start gap-4">
+                      <div className="w-8 h-8 rounded-full bg-[#C9822B] flex items-center justify-center shrink-0 mt-1">
+                        <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 text-lg mb-1 font-sans">You have signed the agreement</h3>
+                        <p className="text-gray-600 text-[14px] leading-relaxed font-sans">We are now waiting for the assigned staff to countersign. Once both parties have signed, it will be forwarded for Final Clearance.</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-green-50 border border-green-200 p-6 flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+                        <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-green-800 text-lg mb-2 font-sans">Training Agreement is Ready</h3>
+                        <p className="text-green-700 text-[14px] mb-5 leading-relaxed font-sans">Your final training agreement has been drafted based on your negotiations. Please review and sign the document to proceed to the final step.</p>
+                        <button 
+                          onClick={async (e) => {
+                            e.target.disabled = true;
+                            e.target.innerText = 'Signing...';
+                            try {
+                              await handleFetch(`/agreements/${id}/sign`, { method: 'POST' });
+                              const agrData = await handleFetch(`/agreements/${id}`);
+                              if (agrData.agreement) setAgreement(agrData.agreement);
+                            } catch (err) {
+                              alert(`Error: ${err.message}`);
+                              e.target.disabled = false;
+                              e.target.innerText = 'Sign Document';
+                            }
+                          }}
+                          className="bg-green-600 text-white px-8 py-3 text-xs font-bold uppercase tracking-wider hover:bg-green-500 transition-colors shadow-sm disabled:opacity-50 font-sans"
+                        >
+                          Sign Document
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
               {currentIndex === 5 && (
-                <div className="bg-gold border border-gold2 p-8 flex items-start gap-4 rounded-2xl">
+                <div className="bg-[#C9822B] border border-[#C9822B] p-8 flex items-start gap-4 shadow-sm">
                   <div className="text-3xl shrink-0">🎉</div>
                   <div>
-                    <h3 className="font-bold text-ink text-xl mb-2">Training Program Confirmed!</h3>
-                    <p className="text-ink/80 text-sm mb-1">Your training request has received <span className="text-ink font-bold">final clearance</span> from the Program Manager.</p>
-                    <p className="text-ink/80 text-sm">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
+                    <h3 className="font-bold text-white text-xl mb-2 font-sans">Training Program Confirmed!</h3>
+                    <p className="text-white/90 text-[14px] mb-1 font-sans">Your training request has received <span className="text-white font-bold">final clearance</span> and is now scheduled.</p>
+                    <p className="text-white/90 text-[14px] font-sans">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
                     {request.proposed_training_date && (
-                      <div className="mt-4 bg-ink/10 border border-ink/20 rounded-xl px-5 py-3 inline-block">
-                        <p className="text-[10px] font-bold text-ink/70 uppercase tracking-[2px] mb-1">Scheduled Date</p>
-                        <p className="text-ink font-bold text-lg">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                      <div className="mt-4 bg-white/10 border border-white/20 px-5 py-3 inline-block">
+                        <p className="text-[10px] font-bold text-white/70 uppercase tracking-[2px] mb-1 font-sans">Scheduled Date</p>
+                        <p className="text-white font-bold text-lg font-sans">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                       </div>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* Chat Hub - show whenever a staff member is assigned to this request */}
-              {request?.staff_id && currentUserId && (
-                <div className="bg-ink2 border border-border p-8 mt-6 transition-colors duration-300">
-                  <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Negotiation Channel</h2>
-                  <p className="text-sm text-muted mb-6">Communicate directly with your assigned staff member to finalize details.</p>
-                  <div className="h-[500px] border border-border rounded-xl overflow-hidden">
+              {/* Chat Hub */}
+              {request?.staff_id && currentUserId && currentIndex < 5 && (
+                <div className="bg-white border border-gray-100 shadow-sm p-8 mt-6">
+                  <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Negotiation Channel</h2>
+                  <p className="text-[14px] text-gray-500 mb-6 font-sans">Communicate directly with your assigned staff member to finalize details.</p>
+                  <div className="h-[500px] border border-gray-200 overflow-hidden">
                     <ChatHub requestId={id} currentUserId={currentUserId} />
                   </div>
                 </div>
               )}
 
-              <div className="bg-ink2 border border-border p-8 transition-colors duration-300">
-                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Request Details</h2>
+              <div className="bg-white border border-gray-100 shadow-sm p-8">
+                <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Request Details</h2>
                 
-                <div className="grid grid-cols-2 gap-y-6 gap-x-8">
+                <div className="grid grid-cols-2 gap-y-8 gap-x-8">
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Organization</p>
-                    <p className="font-medium text-cream">{request.organization_name}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Organization</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.organization_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Director/CEO</p>
-                    <p className="font-medium text-cream">{request.ceo_name}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Director/CEO</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.ceo_name}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Duration</p>
-                    <p className="font-medium text-cream">{request.training_duration}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Duration</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.training_duration}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Trainees</p>
-                    <p className="font-medium text-cream">{request.trainee_count} personnel</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Trainees</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.trainee_count} personnel</p>
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Proposed Start Date</p>
-                    <p className="font-medium text-cream">{request.proposed_training_date ? new Date(request.proposed_training_date).toLocaleDateString() : 'Not specified'}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Proposed Start Date</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.proposed_training_date ? new Date(request.proposed_training_date).toLocaleDateString() : 'Not specified'}</p>
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-1">Proposed End Date</p>
-                    <p className="font-medium text-cream">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Proposed End Date</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">
                       {request.proposed_end_date ? new Date(request.proposed_end_date).toLocaleDateString() : 'Not specified'}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-ink2 border border-border p-8 transition-colors duration-300">
-                <h2 className="font-serif text-xl font-semibold mb-6 border-b border-border pb-4">Objectives & Notes</h2>
+              <div className="bg-white border border-gray-100 shadow-sm p-8">
+                <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Objectives & Notes</h2>
                 
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Reason for Training</p>
-                    <p className="text-muted text-sm leading-relaxed">{request.training_goal}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Reason for Training</p>
+                    <p className="text-gray-600 text-[14px] leading-relaxed font-sans">{request.training_goal}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Expected Information / Skills</p>
-                    <p className="text-muted text-sm leading-relaxed">{request.expected_information}</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Expected Information / Skills</p>
+                    <p className="text-gray-600 text-[14px] leading-relaxed font-sans">{request.expected_information}</p>
                   </div>
                   {request.attachment_path && (
                     <div>
-                      <p className="text-[10px] font-bold text-dim uppercase tracking-[2px] mb-2">Attached Proposal</p>
-                      <a href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'}/requests/${request.req_id}/download`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-gold hover:text-gold2 font-medium">
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Attached Proposal</p>
+                      <a 
+                        href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'}/requests/${request.req_id}/download?token=${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        className="inline-flex items-center gap-2 text-[14px] text-[#C9822B] hover:text-[#B07020] font-medium font-sans"
+                      >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                         </svg>

@@ -56,4 +56,61 @@ router.put('/read-all', authenticateToken, asyncHandler(async (req, res) => {
   res.json({ message: "All notifications marked as read" });
 }));
 
+// GET /api/notifications/meeting-status/:requestId - Check if a meeting has been scheduled for a request
+router.get('/meeting-status/:requestId', authenticateToken, asyncHandler(async (req, res) => {
+  const { requestId } = req.params;
+
+  const meetingNotif = await prisma.notifications.findFirst({
+    where: {
+      request_id: requestId,
+      title: { contains: 'Meeting Invitation' }
+    },
+    orderBy: { created_at: 'desc' }
+  });
+
+  res.json({
+    scheduled: !!meetingNotif,
+    meeting: meetingNotif ? {
+      message: meetingNotif.message,
+      sent_at: meetingNotif.created_at
+    } : null
+  });
+}));
+
+// POST /api/notifications/schedule-meeting - PM or Director sends a meeting invite to the client
+router.post('/schedule-meeting', authenticateToken, asyncHandler(async (req, res) => {
+  const { request_id, meeting_date, meeting_time, location, notes } = req.body;
+  const { user_id, role, first_name, last_name } = req.user;
+
+  if (!['program_manager', 'director', 'admin'].includes(role)) {
+    return res.status(403).json({ error: 'Unauthorized: Only Program Managers or Directors can schedule meetings' });
+  }
+
+  if (!request_id || !meeting_date) {
+    return res.status(400).json({ error: 'request_id and meeting_date are required' });
+  }
+
+  const request = await prisma.training_requests.findUnique({ where: { req_id: request_id } });
+  if (!request) return res.status(404).json({ error: 'Request not found' });
+
+  const senderName = `${first_name} ${last_name}`;
+  const roleName = role === 'director' ? 'Director' : 'Program Manager';
+  const dateFormatted = new Date(meeting_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const timeText = meeting_time ? ` at ${meeting_time}` : ' (Time TBD)';
+  const locationText = location ? ` at ${location}` : '';
+  const notesText = notes ? ` Additional notes: ${notes}` : '';
+
+  // Notify the client
+  await prisma.notifications.create({
+    data: {
+      user_id: request.client_id,
+      request_id,
+      title: '📅 Meeting Invitation',
+      message: `${senderName} (${roleName}) has scheduled a meeting with you regarding your training request for "${request.organization_name}". Date: ${dateFormatted}${timeText}${locationText}.${notesText}`
+    }
+  });
+
+  res.json({ message: 'Meeting invitation sent to client successfully' });
+}));
+
 module.exports = router;

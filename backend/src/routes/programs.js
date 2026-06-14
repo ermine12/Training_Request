@@ -14,4 +14,16 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json({ programs });
 }));
 
+// GET /api/programs/stats - Public stats for the landing page (no auth needed)
+router.get('/stats', asyncHandler(async (req, res) => {
+  const [programCount, acceptedCount] = await Promise.all([
+    prisma.predefined_programs.count({ where: { is_active: true } }),
+    prisma.request_approvals.count({
+      where: { step: 'program_manager_final_approval', status: 'approved' }
+    })
+  ]);
+
+  res.json({ programCount, acceptedCount });
+}));
+
 module.exports = router;

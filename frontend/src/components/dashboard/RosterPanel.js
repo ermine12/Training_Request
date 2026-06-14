@@ -18,6 +18,7 @@ export default function RosterPanel({ user }) {
   
   const [actionLoading, setActionLoading] = useState(false);
   const [successData, setSuccessData] = useState(null);
+  const [updateMessage, setUpdateMessage] = useState('');
 
   // Available roles to create based on hierarchy
   const availableRoles = [];
@@ -51,6 +52,23 @@ export default function RosterPanel({ user }) {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  const handleUpdateUser = async (userId, updates) => {
+    setError('');
+    setUpdateMessage('');
+    try {
+      const data = await handleFetch(`/admin/users/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      setUsers(users.map(u => u.user_id === userId ? { ...u, ...data.user } : u));
+      setUpdateMessage(data.message);
+      setTimeout(() => setUpdateMessage(''), 3000);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -106,8 +124,15 @@ export default function RosterPanel({ user }) {
             <h2 className="text-2xl font-black text-white tracking-[-0.5px]">Agency Roster</h2>
             <p className="text-[#8E8E93] text-sm mt-1">Manage personnel and assignments</p>
           </div>
-          <div className="text-[#E9ED2B] text-[11px] font-extrabold uppercase tracking-[2px] bg-[#E9ED2B]/10 px-4 py-2 rounded-xl">
-            {users.length} Active Users
+          <div className="flex items-center gap-4">
+            {updateMessage && (
+              <div className="text-green-400 text-[12px] font-bold bg-green-400/10 px-3 py-1.5 rounded-lg border border-green-400/20">
+                {updateMessage}
+              </div>
+            )}
+            <div className="text-[#E9ED2B] text-[11px] font-extrabold uppercase tracking-[2px] bg-[#E9ED2B]/10 px-4 py-2 rounded-xl whitespace-nowrap">
+              {users.filter(u => u.is_active).length} Active Users
+            </div>
           </div>
         </div>
 
@@ -123,26 +148,60 @@ export default function RosterPanel({ user }) {
                   <th className="pb-4 pl-2">Name</th>
                   <th className="pb-4">Role</th>
                   <th className="pb-4">Email</th>
+                  <th className="pb-4 text-right pr-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map(u => (
-                  <tr key={u.user_id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                  <tr key={u.user_id} className={`border-b border-white/5 transition-colors ${!u.is_active ? 'opacity-50' : 'hover:bg-white/5'}`}>
                     <td className="py-4 pl-2 font-bold text-white text-[14px]">
                       {u.first_name} {u.last_name}
+                      {!u.is_active && <span className="ml-2 text-[9px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded uppercase tracking-wider">Inactive</span>}
                     </td>
                     <td className="py-4">
-                      <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded ${
-                        u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
-                        u.role === 'director' ? 'bg-blue-500/20 text-blue-400' :
-                        u.role === 'program_manager' ? 'bg-[#E9ED2B]/20 text-[#E9ED2B]' :
-                        u.role === 'staff' ? 'bg-green-500/20 text-green-400' :
-                        'bg-white/10 text-white/60'
-                      }`}>
-                        {u.role.replace(/_/g, ' ')}
-                      </span>
+                      {user?.user_id === u.user_id ? (
+                        <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded ${
+                          u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
+                          u.role === 'director' ? 'bg-blue-500/20 text-blue-400' :
+                          u.role === 'program_manager' ? 'bg-[#E9ED2B]/20 text-[#E9ED2B]' :
+                          u.role === 'staff' ? 'bg-green-500/20 text-green-400' :
+                          'bg-white/10 text-white/60'
+                        }`}>
+                          {u.role.replace(/_/g, ' ')}
+                        </span>
+                      ) : (
+                        <select 
+                          value={u.role}
+                          onChange={(e) => handleUpdateUser(u.user_id, { role: e.target.value })}
+                          className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded cursor-pointer outline-none appearance-none ${
+                            u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
+                            u.role === 'director' ? 'bg-blue-500/20 text-blue-400' :
+                            u.role === 'program_manager' ? 'bg-[#E9ED2B]/20 text-[#E9ED2B]' :
+                            u.role === 'staff' ? 'bg-green-500/20 text-green-400' :
+                            'bg-white/10 text-white/60'
+                          }`}
+                        >
+                          {['admin', 'director', 'program_manager', 'staff', 'client'].map(r => (
+                            <option key={r} value={r} className="bg-[#111114] text-white">{r.replace(/_/g, ' ')}</option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                     <td className="py-4 text-[#8E8E93] text-[13px]">{u.email}</td>
+                    <td className="py-4 pr-2 text-right">
+                      {user?.user_id !== u.user_id && (
+                        <button
+                          onClick={() => handleUpdateUser(u.user_id, { is_active: !u.is_active })}
+                          className={`text-[10px] font-bold px-3 py-1.5 rounded transition-colors ${
+                            u.is_active 
+                              ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' 
+                              : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
+                          }`}
+                        >
+                          {u.is_active ? 'Deactivate' : 'Activate'}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -59,7 +59,7 @@ export default function Navbar({ user, handleLogout }) {
   return (
     <header className="flex-shrink-0 h-[70px] flex items-center justify-between px-8 relative z-50"
       style={{ background: 'rgba(8,4,24,0.92)', borderBottom: '1px solid rgba(255,255,255,0.07)', backdropFilter: 'blur(12px)' }}>
-      <img src="/back.png" alt="SSGI" className="h-[52px] w-auto object-contain" />
+      <img src="/logo-transparent.png" alt="SSGI" className="w-auto object-contain" style={{ height: '68px' }} />
       <div className="flex items-center gap-6">
         
         {/* Notification Bell */}

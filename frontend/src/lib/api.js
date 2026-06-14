@@ -31,7 +31,15 @@ export const handleFetch = async (endpoint, options = {}) => {
 
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
-      throw new Error(errorData.error || 'An unexpected error occurred. Please check your credentials or network.');
+      const message = errorData.error || 'An unexpected error occurred. Please check your credentials or network.';
+      // If account was deactivated, force logout immediately
+      if (res.status === 403 && message.toLowerCase().includes('deactivated')) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('token');
+          window.location.href = '/login?reason=deactivated';
+        }
+      }
+      throw new Error(message);
     }
 
     return await res.json();

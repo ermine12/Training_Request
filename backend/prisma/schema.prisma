@@ -177,7 +177,11 @@ model users {
   password_hash                                                 String
   requires_password_change                                      Boolean?            @default(false)
   is_active                                                     Boolean?            @default(true)
+  verification_token                                            String?
+  reset_token                                                   String?
+  reset_token_expiry                                            DateTime?           @db.Timestamp(6)
   created_by                                                    String?             @db.Uuid
+  profile_picture                                               String?
   created_at                                                    DateTime?           @default(now()) @db.Timestamp(6)
   chat_history                                                  chat_history[]
   notifications                                                 notifications[]

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
 import ChatHub from './ChatHub';
 import VerticalStepper from './VerticalStepper';
+import DownloadAttachment from './DownloadAttachment';
 
 export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   const [requests, setRequests] = useState([]);
@@ -16,6 +17,9 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   // Escalation Modal State
   const [showRejectionModal, setShowRejectionModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  
+  // Message for PM
+  const [staffMessage, setStaffMessage] = useState("");
 
   const fetchWorkspaceData = async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -79,7 +83,28 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   }, [selectedReqId, requests]);
 
   const toggleMilestone = async (milestoneId, currentStatus) => {
+    const targetMilestone = milestones.find(m => m.milestone_id === milestoneId);
+    if (!targetMilestone) return;
+
     const newStatus = currentStatus === 'agreed' ? 'pending' : 'agreed';
+
+    // Enforce: Schedule must be agreed before Contract Sign-off
+    if (newStatus === 'agreed' && targetMilestone.title === 'Contract Sign-off') {
+      const scheduleMilestone = milestones.find(m => m.title === 'Logistics & Schedule');
+      if (scheduleMilestone && scheduleMilestone.status !== 'agreed') {
+        alert('You must agree on Logistics & Schedule before approving Contract Sign-off.');
+        return;
+      }
+    }
+
+    if (newStatus === 'pending' && targetMilestone.title === 'Logistics & Schedule') {
+      const signoffMilestone = milestones.find(m => m.title === 'Contract Sign-off');
+      if (signoffMilestone && signoffMilestone.status === 'agreed') {
+        alert('You cannot revert Logistics & Schedule to pending while Contract Sign-off is agreed.');
+        return;
+      }
+    }
+
     try {
       await handleFetch(`/negotiation/milestones/${milestoneId}`, {
         method: 'PUT',
@@ -142,9 +167,11 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
     try {
       await handleFetch(`/agreements/${selectedReqId}/sign`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staff_message: staffMessage })
       });
       await fetchWorkspaceData(false);
+      setStaffMessage('');
     } catch (err) {
       alert(`Error: ${err.message}`);
     } finally {
@@ -214,7 +241,7 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
             Select a request to view details
           </div>
         ) : (
-          <div className="flex flex-col h-full">
+          <>
             
             <div className="detail-hero shrink-0">
               <div className="dh-top">
@@ -260,8 +287,25 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
               </div>
             </div>
 
-            <div className="flex flex-1 overflow-hidden">
-              <div className="detail-body flex-1 overflow-y-auto pr-6">
+            <div className="flex flex-1">
+              <div className="detail-body flex-1 pr-6">
+                
+                <div className="mb-6 bg-[var(--dash-surface2)] p-4 border border-[var(--dash-border)]">
+                  <div className="mb-4">
+                    <div className="section-label">Core Objectives</div>
+                    <div className="text-[13px] text-[var(--dash-ink)]">{selectedReq.training_goal}</div>
+                  </div>
+                  <div className="mb-4">
+                    <div className="section-label">Specific Topics</div>
+                    <div className="text-[13px] text-[var(--dash-ink)]">{selectedReq.expected_information}</div>
+                  </div>
+                  <DownloadAttachment 
+                    requestId={selectedReq.req_id} 
+                    attachmentPath={selectedReq.attachment_path} 
+                    label="Client Proposal Document"
+                  />
+                </div>
+
                 {/* ACTION HUB based on tab */}
                 {activeTab === 'staff_active' && (
                   <div className="flex flex-col bg-[var(--dash-surface)] border border-[var(--dash-border)] h-full min-h-[500px]">
@@ -317,13 +361,21 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                     </div>
 
                     {!agreementStatus?.staff_confirmed && (
-                      <button 
-                        onClick={handleSignAgreement}
-                        disabled={actionLoading}
-                        className="dash-btn btn-gold px-8 py-4"
-                      >
-                        {actionLoading ? 'Processing...' : 'Countersign Agreement'}
-                      </button>
+                      <div className="w-full max-w-lg mx-auto">
+                        <textarea
+                          value={staffMessage}
+                          onChange={(e) => setStaffMessage(e.target.value)}
+                          placeholder="Add an optional message to the Program Manager before submitting..."
+                          className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] p-4 text-[var(--dash-ink)] text-[13px] outline-none focus:border-[var(--dash-gold)] min-h-[100px] mb-4"
+                        />
+                        <button 
+                          onClick={handleSignAgreement}
+                          disabled={actionLoading}
+                          className="dash-btn btn-gold px-8 py-4 w-full"
+                        >
+                          {actionLoading ? 'Processing...' : 'Countersign & Submit to PM'}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -341,16 +393,17 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                 )}
               </div>
               
-              {/* Right Sidebar: Stepper - scrollable */}
-              <div className="w-[280px] shrink-0 border-l border-[var(--dash-border)] overflow-y-auto">
+              {/* Right Sidebar: Stepper */}
+              <div className="w-[280px] shrink-0 border-l border-[var(--dash-border)]">
                 <VerticalStepper 
                   request={selectedReq}
                   currentApproval={selectedReq.request_approvals?.[0]}
                   milestones={milestones}
+                  onToggleMilestone={activeTab === 'staff_active' ? toggleMilestone : undefined}
                 />
               </div>
             </div>
-          </div>
+          </>
         )}
       </main>
 

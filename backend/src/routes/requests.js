@@ -397,9 +397,10 @@ router.post('/:id/pm-assign', authenticateToken, requireRoles(['program_manager'
   return res.json({ message: "Staff assigned and negotiation activated" });
 }));
 
-// POST /api/requests/:id/pm-final - Final PM Approval
-router.post('/:id/pm-final', authenticateToken, requireRoles(['program_manager', 'admin']), asyncHandler(async (req, res) => {
+// POST /api/requests/:id/pm-final - Final PM/Director Approval
+router.post('/:id/pm-final', authenticateToken, requireRoles(['director', 'program_manager', 'admin']), asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const { action = 'approve', rejection_reason } = req.body;
   const user_id = req.user.user_id;
 
   // Find the pending final approval step
@@ -408,48 +409,90 @@ router.post('/:id/pm-final', authenticateToken, requireRoles(['program_manager',
   });
 
   if (!approvalStep) {
-    return res.status(400).json({ error: "Request is not pending final PM approval" });
+    return res.status(400).json({ error: "Request is not pending final clearance" });
   }
 
   const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
 
-  await prisma.$transaction(async (tx) => {
-    // 1. Update PM final step to Approved
-    await tx.request_approvals.update({
-      where: { approval_id: approvalStep.approval_id },
-      data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
-    });
-
-    // 2. Mark the training request itself as fully approved/active
-    await tx.training_requests.update({
-      where: { req_id: id },
-      data: { status: 'approved', decision_submitted_at: new Date() }
-    });
-
-    // Notify Client
-    await tx.notifications.create({
-      data: {
-        user_id: request.client_id,
+  // Enforce: a meeting must be scheduled before granting final clearance (not required for rejection)
+  if (action === 'approve') {
+    const meetingNotif = await prisma.notifications.findFirst({
+      where: {
         request_id: id,
-        title: '🎉 Program Successfully Approved!',
-        message: `Your training request for ${request.organization_name} has received final clearance. The program is now active and scheduled.`
+        title: { contains: 'Meeting Invitation' }
       }
     });
-
-    // Notify Staff
-    if (request.staff_id) {
-      await tx.notifications.create({
-        data: {
-          user_id: request.staff_id,
-          request_id: id,
-          title: 'Program Approved',
-          message: `The training program for ${request.organization_name} has received final clearance from the Program Manager.`
-        }
+    if (!meetingNotif) {
+      return res.status(400).json({
+        error: 'A meeting with the client must be scheduled before granting final clearance.',
+        code: 'MEETING_REQUIRED'
       });
     }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (action === 'reject') {
+      if (!rejection_reason) throw new Error("Rejection reason is required");
+      
+      // Update step to Rejected
+      await tx.request_approvals.update({
+        where: { approval_id: approvalStep.approval_id },
+        data: { status: 'rejected', approved_by: user_id, approved_at: new Date() }
+      });
+
+      // Store rejection reason on the training request
+      await tx.training_requests.update({
+        where: { req_id: id },
+        data: { rejection_reason, decision_submitted_at: new Date() }
+      });
+
+      // Notify Client
+      await tx.notifications.create({
+        data: {
+          user_id: request.client_id,
+          request_id: id,
+          title: 'Final Clearance Denied',
+          message: `Your training request for ${request.organization_name} has been denied at the final clearance stage. Reason: ${rejection_reason}`
+        }
+      });
+    } else {
+      // 1. Update PM final step to Approved
+      await tx.request_approvals.update({
+        where: { approval_id: approvalStep.approval_id },
+        data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
+      });
+
+      // 2. Update decision timestamp on the training request
+      await tx.training_requests.update({
+        where: { req_id: id },
+        data: { decision_submitted_at: new Date() }
+      });
+
+      // Notify Client
+      await tx.notifications.create({
+        data: {
+          user_id: request.client_id,
+          request_id: id,
+          title: '🎉 Program Successfully Approved!',
+          message: `Your training request for ${request.organization_name} has received final clearance. The program is now active and scheduled.`
+        }
+      });
+
+      // Notify Staff
+      if (request.staff_id) {
+        await tx.notifications.create({
+          data: {
+            user_id: request.staff_id,
+            request_id: id,
+            title: 'Program Approved',
+            message: `The training program for ${request.organization_name} has received final clearance from the Program Manager.`
+          }
+        });
+      }
+    } // closing brace for `else` block
   });
 
-  return res.json({ message: "Final clearance granted. Program is successful." });
+  return res.json({ message: action === 'reject' ? "Final clearance denied." : "Final clearance granted. Program is successful." });
 }));
 
 module.exports = router;

@@ -2,34 +2,23 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { handleFetch } from '@/lib/api';
 
 export default function PublicNav() {
   const router = useRouter();
+  const pathname = usePathname();
+  // On inner pages (not the landing page), render the white pill nav inline
+  const isInnerPage = pathname !== '/' && !pathname.startsWith('/#');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [user, setUser] = useState(null);
-  const [theme, setTheme] = useState('dark');
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [userRole, setUserRole] = useState('client');
   const notifRef = useRef(null);
-
-  // Load theme from localStorage on mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('app-theme');
-    if (savedTheme) {
-      setTheme(savedTheme);
-      document.documentElement.setAttribute('data-theme', savedTheme);
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    localStorage.setItem('app-theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-  };
+  const profileRef = useRef(null);
 
   const fetchNotifications = async () => {
     try {
@@ -47,20 +36,36 @@ export default function PublicNav() {
     } catch (e) {}
   };
 
-  const markOneRead = async (notifId) => {
-    try {
-      await handleFetch(`/notifications/${notifId}/read`, { method: 'PUT' });
-      setNotifications(prev => prev.map(n => n.notif_id === notifId ? { ...n, is_read: true } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (e) {}
+  const handleNotifClick = async (notif) => {
+    if (!notif.is_read) {
+      try {
+        await handleFetch(`/notifications/${notif.notif_id}/read`, { method: 'PUT' });
+        setNotifications(prev => prev.map(n => n.notif_id === notif.notif_id ? { ...n, is_read: true } : n));
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      } catch (e) {}
+    }
+    if (notif.request_id) {
+      setShowNotifications(false);
+      router.push(`/my-requests/${notif.request_id}`);
+    }
   };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
       setIsLoggedIn(true);
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        setUserRole(payload.role || 'client');
+      } catch (e) {}
+
       handleFetch('/me')
-        .then(data => { if (data?.first_name) setUser(data); })
+        .then(data => { 
+          if (data?.first_name) {
+            setUser(data); 
+            setUserRole(data.role || 'client');
+          }
+        })
         .catch(() => {});
       // Only fetch notifications if logged in
       fetchNotifications();
@@ -69,11 +74,14 @@ export default function PublicNav() {
     }
   }, []);
 
-  // Close notification dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifications(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setShowProfile(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -86,44 +94,41 @@ export default function PublicNav() {
   };
 
   return (
-    <nav className="nav-luxury">
+    <nav className="nav-luxury" style={isInnerPage ? {
+      position: 'relative',
+      top: 'auto',
+      left: 'auto',
+      right: 'auto',
+      background: '#ffffff',
+      backgroundColor: '#ffffff',
+      borderRadius: '0',
+      padding: '16px 40px',
+      boxShadow: 'none',
+      width: '100%',
+      maxWidth: '100%',
+      margin: '0',
+      border: 'none',
+      backdropFilter: 'none',
+      color: '#1A1A1A',
+    } : {}}>
       {/* Logo */}
-      <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
-        <img
-          src={theme === 'light' ? '/logo.png' : '/ssgi-logo.png'}
-          alt="SSGI Logo"
-          style={{ 
-            height: '44px', width: 'auto', objectFit: 'contain', 
-            mixBlendMode: theme === 'light' ? 'multiply' : 'lighten' 
-          }}
-        />
+      <Link href="/" className="flex items-center gap-2">
+        <img src="/logo-transparent.png" alt="ClientReady Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain', margin: '-12px 0' }} />
       </Link>
 
       {/* Center Links */}
       <div className="nav-links hidden md:flex">
-        <Link href="/#programs">Programs</Link>
-        <Link href="/#facilities">Facilities</Link>
-        <Link href="/#about">About Us</Link>
+        <Link href="/#home" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>HOME</Link>
+        <Link href="/#programs" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>PROGRAMS</Link>
+        <Link href="/#about" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>ABOUT US</Link>
+        {isLoggedIn && (
+          <Link href="/profile" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>PROFILE</Link>
+        )}
       </div>
 
       {/* Right Actions */}
-      <div className="nav-right">
-        {/* Theme toggle */}
-        <button 
-          onClick={toggleTheme}
-          className="text-muted hover:text-cream transition-colors p-2"
-          aria-label="Toggle Theme"
-        >
-          {theme === 'dark' ? (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          ) : (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-          )}
-        </button>
+      <div className="nav-right hidden md:flex items-center gap-4">
+        {/* Removed Dark Theme Toggle per user request */}
 
         {isLoggedIn ? (
           <>
@@ -131,7 +136,8 @@ export default function PublicNav() {
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => { setShowNotifications(v => !v); }}
-                className="relative p-2 text-muted hover:text-cream transition-colors"
+                className="relative p-2 transition-colors"
+                style={isInnerPage ? {color:'#555'} : {color: 'var(--nav-text)'}}
                 aria-label="Notifications"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -145,32 +151,43 @@ export default function PublicNav() {
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 top-full mt-2 w-[320px] bg-ink2 border border-border shadow-2xl z-[999] rounded-sm overflow-hidden">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                    <span className="text-[11px] font-bold uppercase tracking-[2px] text-cream">Notifications</span>
+                <div className="absolute right-0 top-full mt-2 w-[340px] bg-white border border-gray-100 shadow-xl z-[999] rounded-lg overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] font-bold uppercase tracking-[1px] text-gray-900">Notifications</span>
+                      {unreadCount > 0 && <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-600 text-[9px] font-bold">{unreadCount} new</span>}
+                    </div>
                     {unreadCount > 0 && (
-                      <button onClick={markAllRead} className="text-[10px] text-gold hover:opacity-80 font-bold uppercase tracking-wider">
+                      <button onClick={markAllRead} className="text-[10px] text-[#C9822B] hover:text-[#A86A20] font-bold uppercase tracking-wider transition-colors">
                         Mark all read
                       </button>
                     )}
                   </div>
-                  <div className="max-h-[340px] overflow-y-auto">
+                  <div className="max-h-[360px] overflow-y-auto">
                     {notifications.length === 0 ? (
-                      <div className="py-10 text-center text-[12px] text-muted">No notifications yet.</div>
+                      <div className="py-12 flex flex-col items-center justify-center text-center">
+                        <svg className="w-10 h-10 text-gray-200 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        </svg>
+                        <p className="text-[13px] font-medium text-gray-900">You're all caught up</p>
+                        <p className="text-[11px] text-gray-500 mt-1">No new notifications right now.</p>
+                      </div>
                     ) : (
                       notifications.map(n => (
                         <div
                           key={n.notif_id}
-                          onClick={() => !n.is_read && markOneRead(n.notif_id)}
-                          className={`px-4 py-3 border-b border-border cursor-pointer hover:bg-ink transition-colors ${!n.is_read ? 'bg-ink' : ''}`}
+                          onClick={() => handleNotifClick(n)}
+                          className={`relative px-5 py-4 border-b border-gray-50 cursor-pointer hover:bg-gray-50 transition-colors ${!n.is_read ? 'bg-orange-50/30' : ''}`}
                         >
-                          <div className="flex items-start gap-2">
-                            {!n.is_read && <div className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5 shrink-0" />}
-                            <div className={!n.is_read ? '' : 'ml-3.5'}>
-                              <p className="text-[12px] font-bold text-cream mb-0.5">{n.title}</p>
-                              <p className="text-[11px] text-muted leading-relaxed">{n.message}</p>
-                              <p className="text-[10px] text-muted mt-1 opacity-60">
-                                {new Date(n.created_at).toLocaleString()}
+                          {!n.is_read && <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#C9822B]" />}
+                          <div className="flex items-start gap-3">
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-[13px] mb-1 truncate ${!n.is_read ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>
+                                {n.title}
+                              </p>
+                              <p className="text-[12px] text-gray-600 leading-relaxed line-clamp-2">{n.message}</p>
+                              <p className="text-[10px] text-gray-400 mt-2 font-medium">
+                                {new Date(n.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                               </p>
                             </div>
                           </div>
@@ -182,27 +199,64 @@ export default function PublicNav() {
               )}
             </div>
 
+            {userRole !== 'client' ? (
+              <Link href="/dashboard" className="nav-btn hidden md:inline-block" style={isInnerPage ? {color:'#C9822B', borderColor:'#C9822B'} : {}}>
+                Dashboard
+              </Link>
+            ) : (
+              <Link href="/my-requests" className="nav-btn hidden md:inline-block" style={isInnerPage ? {color:'#C9822B', borderColor:'#C9822B'} : {}}>
+                My Requests
+              </Link>
+            )}
+
             {user && (
-              <div className="hidden md:flex items-center gap-3">
-                <span className="nav-user">{user.first_name} {user.last_name}</span>
-                <div className="nav-avatar">
-                  {user.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}
-                  {user.last_name ? user.last_name.charAt(0).toUpperCase() : ''}
-                </div>
+              <div className="relative" ref={profileRef}>
+                <button 
+                  onClick={() => setShowProfile(!showProfile)}
+                  className="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 border border-gray-200 text-[#C9822B] text-xs font-bold hover:border-[#C9822B] transition-colors overflow-hidden"
+                >
+                  {user.profile_picture ? (
+                    <img src={user.profile_picture} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    <>{user.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}</>
+                  )}
+                </button>
+
+                {showProfile && (
+                  <div className="absolute right-0 top-full mt-2 w-[240px] bg-white border border-gray-100 shadow-xl z-[999] rounded-lg overflow-hidden py-2">
+                    <div className="px-4 py-3 border-b border-gray-50">
+                      <p className="text-sm font-bold text-gray-900 truncate">{user.first_name} {user.last_name}</p>
+                      <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
+                    </div>
+                    
+                    <div className="py-1">
+                      <Link 
+                        href="/profile" 
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+                        onClick={() => setShowProfile(false)}
+                      >
+                        <svg className="w-4 h-4 mr-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        View Profile
+                      </Link>
+                    </div>
+
+                    <div className="border-t border-gray-50 py-1">
+                      <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                      >
+                        <svg className="w-4 h-4 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
-            <Link href="/my-requests" className="nav-btn hidden md:inline-block">
-              My Requests
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="text-xs font-bold tracking-widest uppercase text-dim hover:text-cream transition-colors flex items-center gap-1"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              <span className="hidden md:inline">Sign Out</span>
-            </button>
           </>
         ) : (
           <Link href="/login" className="nav-btn">

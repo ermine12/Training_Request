@@ -175,11 +175,27 @@ function ApplyForm() {
                 </div>
                 <div>
                   <label className={labelClass}>Proposed Start Date</label>
-                  <input type="date" name="proposed_training_date" value={formData.proposed_training_date} onChange={handleChange} className={inputClass} required />
+                  <div style={{ position: 'relative' }}>
+                    <input type="date" name="proposed_training_date" value={formData.proposed_training_date} onChange={handleChange} className={inputClass} required id="apply-start-date"
+                      style={{ colorScheme: 'light', paddingRight: '48px' }} />
+                    <button type="button" onClick={() => document.getElementById('apply-start-date').showPicker()}
+                      style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#475569', padding: '4px', display: 'flex', alignItems: 'center' }}
+                    >
+                      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className={labelClass}>Proposed End Date</label>
-                  <input type="date" name="proposed_end_date" value={formData.proposed_end_date} onChange={handleChange} className={inputClass} required />
+                  <div style={{ position: 'relative' }}>
+                    <input type="date" name="proposed_end_date" value={formData.proposed_end_date} onChange={handleChange} className={inputClass} required id="apply-end-date"
+                      style={{ colorScheme: 'light', paddingRight: '48px' }} />
+                    <button type="button" onClick={() => document.getElementById('apply-end-date').showPicker()}
+                      style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#475569', padding: '4px', display: 'flex', alignItems: 'center' }}
+                    >
+                      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </button>
+                  </div>
                 </div>
                 <div className="md:col-span-2">
                   <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-400 font-normal">(Required)</span></label>
@@ -223,6 +239,18 @@ function ApplyForm() {
           </form>
         </div>
       </div>
+
+      <style>{`
+        input[type="date"]::-webkit-calendar-picker-indicator {
+          opacity: 0;
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          top: 0; left: 0;
+          cursor: pointer;
+        }
+        input[type="date"] { color-scheme: light; position: relative; }
+      `}</style>
     </div>
   );
 }

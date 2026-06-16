@@ -228,11 +228,9 @@ export default function Home() {
           </div>
 
           <div className="hero-content" style={{ position: 'relative', zIndex: 10 }}>
-              <div className="hero-tagline">Space Science &amp; Geospatial Institute</div>
-              <h1 className="hero-title">
-                  Elevate<br/>
-                  Your<br/>
-                  <span className="italic-gold">Expertise.</span>
+              <div className="hero-tagline" style={{ textShadow: '0 2px 4px rgba(0,0,0,0.8)', backgroundColor: 'rgba(0,0,0,0.4)', padding: '6px 16px', borderRadius: '4px', width: 'fit-content' }}>Space Science &amp; Geospatial Institute</div>
+              <h1 className="hero-title" style={{ textShadow: '0 4px 8px rgba(0,0,0,0.8)' }}>
+                  Training <span className="italic-gold">Portal.</span>
               </h1>
               <p className="hero-desc">
                   A global network of high-precision technological training, space administration, and advanced mapping capabilities.

@@ -16,8 +16,48 @@ export default function RequestDetailPage() {
   const [currentUserId, setCurrentUserId] = useState(null);
   const [milestones, setMilestones] = useState([]);
   const [agreement, setAgreement] = useState(null);
+  const [meetingScheduled, setMeetingScheduled] = useState(false);
+  const [meetingInfo, setMeetingInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const formatLocalDate = (dateString) => {
+    if (!dateString) return '';
+    const match = typeof dateString === 'string' ? dateString.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+    if (match) {
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1;
+      const day = parseInt(match[3], 10);
+      return new Date(year, month, day).toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'N/A';
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const formatLocalDateShort = (dateString) => {
+    if (!dateString) return '';
+    const match = typeof dateString === 'string' ? dateString.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+    if (match) {
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1;
+      const day = parseInt(match[3], 10);
+      return new Date(year, month, day).toLocaleDateString();
+    }
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'N/A';
+    return date.toLocaleDateString();
+  };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -55,6 +95,12 @@ export default function RequestDetailPage() {
           const agrData = await handleFetch(`/agreements/${id}`);
           if (agrData.agreement) setAgreement(agrData.agreement);
         } catch (e) { console.error("Failed to fetch agreement", e); }
+
+        try {
+          const mStatus = await handleFetch(`/notifications/meeting-status/${id}`);
+          setMeetingScheduled(mStatus.scheduled);
+          setMeetingInfo(mStatus.meeting);
+        } catch (e) { console.error("Failed to fetch meeting status", e); }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -100,16 +146,16 @@ export default function RequestDetailPage() {
   if (agreement && agreement.status === 'pending_signature') {
     currentIndex = 4;
   }  const Step = ({ number, title, desc, isActive, isPast, isDeclined }) => {
-    let circleClass = "relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-white transition-all duration-500 font-bold text-sm ";
+    let circleClass = "relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-500 font-bold text-sm shrink-0 ";
     let textTitleClass = "font-bold text-[15px] transition-colors duration-500 mb-1 ";
     let textDescClass = "text-[13px] leading-relaxed transition-colors duration-500 max-w-[260px] ";
 
     if (isDeclined) {
-      circleClass += "border-red-500 text-red-500";
+      circleClass += "border-red-500 text-red-500 bg-[#FDFCFB]";
       textTitleClass += "text-red-600";
       textDescClass += "text-red-500/80";
     } else if (isActive) {
-      circleClass += "border-[#C9822B] text-white bg-[#C9822B] shadow-[0_4px_12px_rgba(201,130,43,0.25)]";
+      circleClass += "border-[#C9822B] text-[#C9822B] bg-[#FDFCFB] ring-4 ring-[#C9822B]/20 shadow-[0_4px_12px_rgba(201,130,43,0.25)]";
       textTitleClass += "text-[#C9822B]";
       textDescClass += "text-gray-700";
     } else if (isPast) {
@@ -117,7 +163,7 @@ export default function RequestDetailPage() {
       textTitleClass += "text-gray-900";
       textDescClass += "text-gray-500";
     } else {
-      circleClass += "border-gray-200 text-gray-400";
+      circleClass += "border-gray-200 text-gray-400 bg-[#FDFCFB]";
       textTitleClass += "text-gray-400";
       textDescClass += "text-gray-400";
     }
@@ -223,9 +269,9 @@ export default function RequestDetailPage() {
                     <div className="ml-10 border-l-[2px] border-dashed border-gray-200 pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
                        {milestones.map((m) => (
                           <div key={m.milestone_id} className="relative">
-                             <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#C9822B] border-[#C9822B]' : 'bg-white border-gray-300'}`} />
+                             <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#C9822B] border-[#C9822B]' : 'bg-[#FDFCFB] border-gray-300'}`} />
                              <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-gray-900' : 'text-gray-400'}`}>{m.title}</p>
-                             <p className="text-xs text-gray-400 uppercase tracking-widest mt-1">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
+                             <p className="text-xs text-[#C9822B] uppercase tracking-widest mt-1 opacity-80">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
                           </div>
                        ))}
                     </div>
@@ -243,8 +289,8 @@ export default function RequestDetailPage() {
 
                   <Step 
                     number="4" 
-                    title="Agreement Ready" 
-                    desc="Final agreement generated and pending signature."
+                    title="Proposed Agreement" 
+                    desc="Agreement proposed and pending response."
                     isActive={currentIndex === 4}
                     isPast={currentIndex > 4}
                   />
@@ -266,6 +312,12 @@ export default function RequestDetailPage() {
                 <div className="bg-red-50 border border-red-200 p-8 shadow-sm">
                   <h3 className="font-bold text-red-600 mb-2 font-sans">Application Declined</h3>
                   <p className="text-red-500 text-[14px] font-sans">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
+                  {request.rejection_reason && (
+                    <div className="mt-4 bg-white/50 border border-red-100 p-4 rounded">
+                      <p className="text-[10px] font-bold text-red-800 uppercase tracking-widest mb-1 font-sans">Reason for Rejection</p>
+                      <p className="text-red-700 text-[14px] font-sans">{request.rejection_reason}</p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -293,12 +345,12 @@ export default function RequestDetailPage() {
                         </svg>
                       </div>
                       <div>
-                        <h3 className="font-bold text-green-800 text-lg mb-2 font-sans">Training Agreement is Ready</h3>
-                        <p className="text-green-700 text-[14px] mb-5 leading-relaxed font-sans">Your final training agreement has been drafted based on your negotiations. Please review and sign the document to proceed to the final step.</p>
+                        <h3 className="font-bold text-green-800 text-lg mb-2 font-sans">Proposed Agreement</h3>
+                        <p className="text-green-700 text-[14px] mb-5 leading-relaxed font-sans">Did you agree to the proposed terms? Please confirm to proceed to the final step.</p>
                         <button 
                           onClick={async (e) => {
                             e.target.disabled = true;
-                            e.target.innerText = 'Signing...';
+                            e.target.innerText = 'Confirming...';
                             try {
                               await handleFetch(`/agreements/${id}/sign`, { method: 'POST' });
                               const agrData = await handleFetch(`/agreements/${id}`);
@@ -306,12 +358,12 @@ export default function RequestDetailPage() {
                             } catch (err) {
                               alert(`Error: ${err.message}`);
                               e.target.disabled = false;
-                              e.target.innerText = 'Sign Document';
+                              e.target.innerText = 'Confirm Agreement';
                             }
                           }}
                           className="bg-green-600 text-white px-8 py-3 text-xs font-bold uppercase tracking-wider hover:bg-green-500 transition-colors shadow-sm disabled:opacity-50 font-sans"
                         >
-                          Sign Document
+                          Confirm Agreement
                         </button>
                       </div>
                     </div>
@@ -329,7 +381,7 @@ export default function RequestDetailPage() {
                     {request.proposed_training_date && (
                       <div className="mt-4 bg-white/10 border border-white/20 px-5 py-3 inline-block">
                         <p className="text-[10px] font-bold text-white/70 uppercase tracking-[2px] mb-1 font-sans">Scheduled Date</p>
-                        <p className="text-white font-bold text-lg font-sans">{new Date(request.proposed_training_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                        <p className="text-white font-bold text-lg font-sans">{formatLocalDate(request.proposed_training_date)}</p>
                       </div>
                     )}
                   </div>
@@ -337,9 +389,20 @@ export default function RequestDetailPage() {
               )}
 
               {/* Chat Hub */}
-              {request?.staff_id && currentUserId && currentIndex < 5 && (
+              {request?.staff_id && currentUserId && currentIndex !== -1 && currentIndex < 5 && (
                 <div className="bg-white border border-gray-100 shadow-sm p-8 mt-6">
                   <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Negotiation Channel</h2>
+                  
+                  {meetingScheduled && meetingInfo && (
+                    <div className="mb-6 bg-amber-50 border border-amber-200 p-5 rounded flex items-start gap-3">
+                      <span className="text-xl shrink-0">📅</span>
+                      <div>
+                        <div className="font-bold text-gray-900 text-[14px] mb-1">Meeting Scheduled</div>
+                        <div className="text-gray-700 text-xs leading-relaxed">{meetingInfo.message}</div>
+                      </div>
+                    </div>
+                  )}
+
                   <p className="text-[14px] text-gray-500 mb-6 font-sans">Communicate directly with your assigned staff member to finalize details.</p>
                   <div className="h-[500px] border border-gray-200 overflow-hidden">
                     <ChatHub requestId={id} currentUserId={currentUserId} />
@@ -369,12 +432,12 @@ export default function RequestDetailPage() {
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Proposed Start Date</p>
-                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.proposed_training_date ? new Date(request.proposed_training_date).toLocaleDateString() : 'Not specified'}</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.proposed_training_date ? formatLocalDateShort(request.proposed_training_date) : 'Not specified'}</p>
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Proposed End Date</p>
                     <p className="text-[15px] font-medium text-gray-800 font-sans">
-                      {request.proposed_end_date ? new Date(request.proposed_end_date).toLocaleDateString() : 'Not specified'}
+                      {request.proposed_end_date ? formatLocalDateShort(request.proposed_end_date) : 'Not specified'}
                     </p>
                   </div>
                 </div>

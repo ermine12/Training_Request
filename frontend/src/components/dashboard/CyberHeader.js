@@ -1,13 +1,17 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { handleFetch } from '@/lib/api';
 
 export default function CyberHeader({ activeTab, setActiveTab, user }) {
+  const router = useRouter();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const notifRef = useRef(null);
+  const profileRef = useRef(null);
 
   const getTabClass = (tabName) => activeTab === tabName ? 'on' : '';
 
@@ -56,11 +60,14 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Close dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifications(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setShowProfileMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -184,9 +191,88 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
           <div className="tn-uname">{user?.first_name || 'User'} {user?.last_name || ''}</div>
           <div className="tn-role">{user?.role ? user.role.replace(/_/g, ' ') : 'Guest'}</div>
         </div>
-        <div className="tn-av" onClick={handleSignOut} title="Sign Out" style={{ cursor: 'pointer' }}>
-          {user?.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}
-          {user?.last_name ? user.last_name.charAt(0).toUpperCase() : ''}
+
+        {/* Avatar with Profile Dropdown */}
+        <div className="relative" ref={profileRef}>
+          <div
+            className="tn-av"
+            onClick={() => setShowProfileMenu(v => !v)}
+            title="Profile"
+            style={{ cursor: 'pointer', overflow: 'hidden', padding: 0 }}
+          >
+            {user?.profile_picture ? (
+              <img
+                src={user.profile_picture}
+                alt="Profile"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+              />
+            ) : (
+              <>
+                {user?.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}
+                {user?.last_name ? user.last_name.charAt(0).toUpperCase() : ''}
+              </>
+            )}
+          </div>
+
+          {showProfileMenu && (
+            <div style={{
+              position: 'absolute', right: 0, top: 'calc(100% + 10px)',
+              minWidth: '200px', background: 'var(--dash-surface)',
+              border: '1px solid var(--dash-border)', borderRadius: '8px',
+              boxShadow: '0 8px 30px rgba(0,0,0,0.35)', zIndex: 999, overflow: 'hidden'
+            }}>
+              {/* User info header */}
+              <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--dash-border)' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--dash-ink)' }}>
+                  {user?.first_name} {user?.last_name}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--dash-ink3)', marginTop: '2px', textTransform: 'capitalize' }}>
+                  {user?.role?.replace(/_/g, ' ')}
+                </div>
+              </div>
+
+              {/* My Profile */}
+              <button
+                onClick={() => { setShowProfileMenu(false); setActiveTab('profile'); }}
+                style={{
+                  width: '100%', textAlign: 'left', padding: '11px 16px',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontSize: '13px', fontWeight: 600, color: 'var(--dash-ink)',
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  transition: 'background 0.15s'
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--dash-surface2)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                My Profile
+              </button>
+
+              {/* Divider */}
+              <div style={{ height: '1px', background: 'var(--dash-border)', margin: '0' }} />
+
+              {/* Sign Out */}
+              <button
+                onClick={() => { setShowProfileMenu(false); handleSignOut(); }}
+                style={{
+                  width: '100%', textAlign: 'left', padding: '11px 16px',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontSize: '13px', fontWeight: 600, color: '#ef4444',
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  transition: 'background 0.15s'
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.08)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Sign Out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </nav>

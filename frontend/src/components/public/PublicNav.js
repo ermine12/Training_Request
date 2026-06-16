@@ -121,9 +121,6 @@ export default function PublicNav() {
         <Link href="/#home" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>HOME</Link>
         <Link href="/#programs" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>PROGRAMS</Link>
         <Link href="/#about" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>ABOUT US</Link>
-        {isLoggedIn && (
-          <Link href="/profile" style={isInnerPage ? {color:'#555', fontWeight:700} : {}}>PROFILE</Link>
-        )}
       </div>
 
       {/* Right Actions */}
@@ -209,24 +206,24 @@ export default function PublicNav() {
               </Link>
             )}
 
-            {user && (
+            {isLoggedIn && (
               <div className="relative" ref={profileRef}>
                 <button 
                   onClick={() => setShowProfile(!showProfile)}
                   className="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 border border-gray-200 text-[#C9822B] text-xs font-bold hover:border-[#C9822B] transition-colors overflow-hidden"
                 >
-                  {user.profile_picture ? (
+                  {user?.profile_picture ? (
                     <img src={user.profile_picture} alt="Profile" className="w-full h-full object-cover" />
                   ) : (
-                    <>{user.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}</>
+                    <>{user?.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}</>
                   )}
                 </button>
 
                 {showProfile && (
                   <div className="absolute right-0 top-full mt-2 w-[240px] bg-white border border-gray-100 shadow-xl z-[999] rounded-lg overflow-hidden py-2">
                     <div className="px-4 py-3 border-b border-gray-50">
-                      <p className="text-sm font-bold text-gray-900 truncate">{user.first_name} {user.last_name}</p>
-                      <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
+                      <p className="text-sm font-bold text-gray-900 truncate">{user?.first_name || 'User'} {user?.last_name || ''}</p>
+                      <p className="text-xs text-gray-500 truncate mt-0.5">{user?.email || 'Loading...'}</p>
                     </div>
                     
                     <div className="py-1">

@@ -12,7 +12,7 @@ const ALL_NAV_ITEMS = [
 export default function Sidebar({ activeNav, setActiveNav, user }) {
   return (
     <aside className="w-[220px] flex-shrink-0 flex flex-col py-7 px-3"
-      style={{ background: 'rgba(8,4,24,0.93)', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
+      style={{ background: 'var(--dash-surface)', borderRight: '1px solid var(--dash-border)', transition: 'background .35s' }}>
 
       <nav className="flex-1 flex flex-col gap-0.5">
         {ALL_NAV_ITEMS.filter(item => item.roles.includes(user?.role || 'client')).map(item => {
@@ -21,11 +21,11 @@ export default function Sidebar({ activeNav, setActiveNav, user }) {
             <button key={item.id} onClick={() => setActiveNav(item.id)}
               className="w-full flex items-center gap-3.5 px-4 py-[11px] rounded-xl text-[13.5px] font-medium transition-all duration-150 text-left"
               style={{
-                background: isActive ? 'rgba(232,114,74,0.15)' : 'transparent',
-                border: isActive ? '1px solid rgba(232,114,74,0.25)' : '1px solid transparent',
-                color: isActive ? 'white' : 'rgba(255,255,255,0.38)',
+                background: isActive ? 'var(--dash-goldbg)' : 'transparent',
+                border: isActive ? '1px solid var(--dash-borderg)' : '1px solid transparent',
+                color: isActive ? 'var(--dash-ink)' : 'var(--dash-ink3)',
               }}>
-              <span style={{ color: isActive ? '#e8724a' : 'rgba(255,255,255,0.25)' }}>{item.icon}</span>
+              <span style={{ color: isActive ? 'var(--dash-gold)' : 'var(--dash-ink4)' }}>{item.icon}</span>
               {item.label}
             </button>
           );
@@ -33,20 +33,20 @@ export default function Sidebar({ activeNav, setActiveNav, user }) {
       </nav>
 
       {/* Bottom user profile strip */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }} className="pt-5 space-y-0.5">
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+      <div style={{ borderTop: '1px solid var(--dash-border)' }} className="pt-5 space-y-0.5">
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl" style={{ background: 'var(--dash-surface3)' }}>
           <div className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #e8724a 0%, #7a2020 100%)' }}>
+            style={{ background: 'var(--dash-gold)' }}>
             {user?.first_name?.[0]}{user?.last_name?.[0]}
           </div>
           <div className="min-w-0">
-            <p className="text-[12.5px] font-semibold text-white truncate">{user?.first_name} {user?.last_name}</p>
-            <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.3)' }}>{user?.email}</p>
+            <p className="text-[12.5px] font-semibold truncate" style={{ color: 'var(--dash-ink)' }}>{user?.first_name} {user?.last_name}</p>
+            <p className="text-[11px] truncate" style={{ color: 'var(--dash-ink3)' }}>{user?.email}</p>
           </div>
         </div>
         <button className="w-full flex items-center gap-3.5 px-4 py-[11px] rounded-xl text-[13px] font-medium transition-all duration-150 text-left"
-          style={{ color: 'rgba(255,255,255,0.28)', border: '1px solid transparent' }}>
-          <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" style={{ color: 'rgba(255,255,255,0.2)' }}>
+          style={{ color: 'var(--dash-ink3)', border: '1px solid transparent' }}>
+          <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" style={{ color: 'var(--dash-ink4)' }}>
             <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
           </svg>
           Help &amp; Support

@@ -36,7 +36,6 @@ export default function RegisterPage() {
         method: 'POST',
         body: JSON.stringify(formData),
       });
-      // Backend now sends a verification email instead of a token
       setSuccessMsg(data.message || 'Account created! Please check your email to verify your account.');
     } catch (err) {
       setError(err.message);
@@ -45,192 +44,209 @@ export default function RegisterPage() {
     }
   };
 
-  const inputClass = "w-full text-white text-[14px] px-5 py-4 rounded-xl outline-none transition-all placeholder:text-white/18";
-  const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)' };
-  const onFocus = e => e.target.style.borderColor = '#C9A84C';
-  const onBlur  = e => e.target.style.borderColor = 'rgba(255,255,255,0.09)';
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0D] overflow-x-hidden overflow-y-auto font-sans py-8">
+    <div className="login-page-wrapper">
+      
+      {/* Diagonal background split */}
+      <div className="bg-split" />
 
-      {/* Animated background orbs */}
-      <div className="absolute top-[-15%] right-[-10%] w-[55%] h-[55%] rounded-full bg-gradient-to-br from-[#C9A84C]/10 to-transparent blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[-20%] left-[-10%] w-[50%] h-[50%] rounded-full bg-gradient-to-tr from-blue-900/12 to-transparent blur-[120px] pointer-events-none" />
-      <div className="absolute top-[30%] left-[25%] w-[35%] h-[35%] rounded-full bg-[#C9A84C]/4 blur-[100px] pointer-events-none" />
+      {/* Main floating card */}
+      <div className="login-card">
 
-      {/* Subtle grid */}
-      <div className="absolute inset-0 opacity-[0.03]" style={{
-        backgroundImage: 'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)',
-        backgroundSize: '60px 60px'
-      }} />
-
-      {/* Main card */}
-      <div className="relative z-10 flex w-full max-w-5xl mx-6 rounded-[28px] overflow-hidden border border-white/8 shadow-[0_0_80px_rgba(0,0,0,0.9)] my-auto" style={{ background: 'rgba(14,14,18,0.85)', backdropFilter: 'blur(40px)' }}>
-
-        {/* ── LEFT PANEL ── */}
-        <div className="hidden lg:flex flex-col justify-between w-[42%] p-14 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0D0D10 0%, #111116 100%)', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
-          {/* Gold top accent */}
-          <div className="absolute top-0 left-0 w-full h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #C9A84C, transparent)' }} />
-
-          <div>
-            <Link href="/">
-              <Image src="/logo-transparent.png" alt="SSGI" width={180} height={56} className="object-contain w-auto mb-12" style={{ height: '56px' }} />
-            </Link>
-            <div className="inline-block bg-[#C9A84C]/10 border border-[#C9A84C]/20 text-[#C9A84C] text-[10px] font-extrabold uppercase tracking-[3px] px-3 py-1.5 rounded-full mb-8">
-              New Client
+        {/* LEFT: Image panel */}
+        <div className="left-panel">
+          <div className="lp-content">
+            {/* Top nav */}
+            <div className="lp-top">
+              <span className="lp-title">Training Portal</span>
             </div>
-            <h1 className="text-[38px] font-black leading-[1.1] tracking-[-1px] text-white mb-5">
-              Begin your<br />
-              <span className="text-white/30">journey</span><br />
-              <span style={{ background: 'linear-gradient(90deg, #C9A84C, #f0d080)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                with SSGI.
-              </span>
-            </h1>
-            <p className="text-[14px] text-white/40 leading-relaxed max-w-[85%]">
-              Create a secure profile to submit training requests, track progress, and work directly with our expert team.
-            </p>
-          </div>
 
-          {/* Feature list */}
-          <div className="space-y-3">
-            <div className="h-[1px] bg-white/8 w-full mb-4" />
-            {[
-              'Submit & track training requests',
-              'Negotiate terms with our team',
-              'Access world-class programs',
-            ].map((item) => (
-              <div key={item} className="flex items-center gap-3">
-                <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.3)' }}>
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                    <path d="M2 6l3 3 5-5" stroke="#C9A84C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+            {/* Bottom profile */}
+            <div className="lp-bottom">
+              <div className="profile">
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1 border-2 border-white/30 overflow-hidden">
+                  <Image src="/logo-transparent.png" alt="SSGI Logo" width={40} height={40} className="object-contain" />
                 </div>
-                <span className="text-[13px] text-white/40">{item}</span>
+                <div className="profile-info">
+                  <span className="profile-name">SSGI Institute</span>
+                  <span className="profile-role">Addis Ababa, Ethiopia</span>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
 
-        {/* ── RIGHT PANEL ── */}
-        <div className="flex flex-col justify-center w-full lg:w-[58%] p-10 lg:p-14 overflow-y-auto">
-
-          {/* Mobile logo */}
-          <div className="lg:hidden mb-8 flex justify-center">
-            <Link href="/">
-              <Image src="/logo-transparent.png" alt="SSGI" width={140} height={44} className="object-contain" style={{ height: '44px' }} />
-            </Link>
-          </div>
-
-          <div className="max-w-[420px] w-full mx-auto">
-            <p className="text-[10px] font-extrabold tracking-[4px] uppercase mb-3" style={{ color: '#C9A84C' }}>Create Account</p>
-            <h2 className="text-[28px] font-black text-white tracking-[-0.5px] mb-2">Register as a Client</h2>
-            <p className="text-[13px] text-white/35 mb-8">Fill in your details to open a secure channel with SSGI.</p>
-
-            {error && (
-              <div className="mb-6 rounded-2xl border border-red-500/25 bg-red-500/8 px-5 py-4 text-[13px] font-semibold text-red-400">
-                {error}
+        {/* RIGHT: Form panel with unbalanced cutout slant */}
+        <div className="right-wrapper">
+          <div className="right-bg" />
+          <div className="right-slant" /> 
+          
+          <div className="right-content" style={{ padding: '24px 20px', overflowY: 'auto' }}>
+            <div className="form-container" style={{ margin: 'auto', paddingTop: '20px', paddingBottom: '20px' }}>
+              
+              <div className="flex items-center justify-between mb-4">
+                <Image src="/logo-transparent.png" alt="SSGI Logo" width={100} height={32} className="logo-img" style={{ height: '32px' }} />
               </div>
-            )}
 
-            {successMsg ? (
-              <div className="text-center py-8">
-                <div className="mb-6 w-16 h-16 rounded-full bg-green-500/10 border border-green-500/25 flex items-center justify-center mx-auto">
-                  <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#4ade80" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
+              <h1 className="greeting" style={{ fontSize: '32px' }}>Create Account</h1>
+              <p className="greeting-sub">Fill in your details to open a secure channel with SSGI.</p>
+
+              {error && (
+                <div className="mb-4 rounded-xl border border-red-500/20 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-600">
+                  {error}
                 </div>
-                <h3 className="text-[18px] font-bold text-white mb-2">Check Your Email!</h3>
-                <p className="text-[13px] text-white/50 mb-6 leading-relaxed">{successMsg}</p>
-                <Link href="/login" className="inline-block px-8 py-3 rounded-xl font-extrabold text-[13px] uppercase tracking-[2px] text-black" style={{ background: 'linear-gradient(135deg, #C9A84C, #f0d080)' }}>
-                  Go to Login
-                </Link>
-              </div>
-            ) : (
-              {/* Name row */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[10px] font-extrabold text-white/35 uppercase tracking-[2px] mb-2">First Name</label>
-                  <input type="text" required placeholder="Abebe" value={formData.first_name}
-                    onChange={e => setFormData({ ...formData, first_name: e.target.value })}
-                    className={inputClass} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
+              )}
+
+              {successMsg ? (
+                <div className="text-center py-8">
+                  <div className="mb-6 w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto">
+                    <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-[18px] font-bold text-gray-900 mb-2">Check Your Email!</h3>
+                  <p className="text-[13px] text-gray-500 mb-6 leading-relaxed">{successMsg}</p>
+                  <Link href="/login" className="btn-submit" style={{ display: 'inline-block', textAlign: 'center', textDecoration: 'none' }}>
+                    Go to Login
+                  </Link>
                 </div>
-                <div>
-                  <label className="block text-[10px] font-extrabold text-white/35 uppercase tracking-[2px] mb-2">Last Name</label>
-                  <input type="text" required placeholder="Kebede" value={formData.last_name}
-                    onChange={e => setFormData({ ...formData, last_name: e.target.value })}
-                    className={inputClass} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-                </div>
-              </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="w-full">
+                  <div className="flex gap-3 mb-[14px]">
+                    <div className="input-group" style={{ marginBottom: 0 }}>
+                      <input type="text" placeholder="First Name" required value={formData.first_name} onChange={(e) => setFormData({...formData, first_name: e.target.value})} />
+                    </div>
+                    <div className="input-group" style={{ marginBottom: 0 }}>
+                      <input type="text" placeholder="Last Name" required value={formData.last_name} onChange={(e) => setFormData({...formData, last_name: e.target.value})} />
+                    </div>
+                  </div>
+                  
+                  <div className="input-group">
+                    <input type="tel" placeholder="Phone Number (e.g. 09...)" required value={formData.phone_number} onChange={(e) => setFormData({...formData, phone_number: e.target.value})} />
+                  </div>
 
-              {/* Phone */}
-              <div>
-                <label className="block text-[10px] font-extrabold text-white/35 uppercase tracking-[2px] mb-2">Phone Number</label>
-                <input type="tel" required placeholder="+251 9... or 09..." value={formData.phone_number}
-                  onChange={e => setFormData({ ...formData, phone_number: e.target.value })}
-                  className={inputClass} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-              </div>
+                  <div className="input-group">
+                    <input type="email" placeholder="Email address" required value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} />
+                  </div>
+                  
+                  <div className="input-group" style={{ position: 'relative' }}>
+                    <input type={showPassword ? "text" : "password"} placeholder="Password (Min 8 chars)" required value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)}
+                      style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      {showPassword
+                        ? <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                        : <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                      }
+                    </button>
+                  </div>
 
-              {/* Email */}
-              <div>
-                <label className="block text-[10px] font-extrabold text-white/35 uppercase tracking-[2px] mb-2">Email Address</label>
-                <input type="email" required placeholder="name@company.com" value={formData.email}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
-                  className={inputClass} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-[10px] font-extrabold text-white/35 uppercase tracking-[2px] mb-2">Password</label>
-                <div className="relative">
-                  <input type={showPassword ? 'text' : 'password'} required minLength={8}
-                    placeholder="Min 8 chars, upper, lower, number, symbol"
-                    value={formData.password}
-                    onChange={e => setFormData({ ...formData, password: e.target.value })}
-                    className={inputClass + ' pr-12'} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">
-                    {showPassword
-                      ? <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
-                      : <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                    }
+                  <button type="submit" disabled={loading} className="btn-submit" style={{ marginTop: '12px' }}>
+                    {loading ? 'Creating Account...' : 'Sign Up'}
                   </button>
-                </div>
+                </form>
+              )}
+
+              <div className="signup-text">
+                Already have an account? <Link href="/login">Sign In</Link>
               </div>
 
-              {/* Submit */}
-              <div className="pt-2">
-                <button type="submit" disabled={loading}
-                  className="w-full py-4 rounded-xl font-extrabold text-[13px] uppercase tracking-[2px] text-black transition-all disabled:opacity-50 flex items-center justify-center gap-3"
-                  style={{ background: loading ? 'rgba(201,168,76,0.6)' : 'linear-gradient(135deg, #C9A84C, #f0d080)', boxShadow: '0 4px 24px rgba(201,168,76,0.25)' }}>
-                  {loading
-                    ? <><span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />Creating Account...</>
-                    : 'Create Account →'
-                  }
-                </button>
-              </div>
-            </form>
-            )}
-
-            {/* Footer */}
-            <div className="mt-8 pt-6 text-center" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-              <p className="text-[13px] text-white/30">
-                Already have an account?{' '}
-                <Link href="/login" className="font-bold transition-colors hover:opacity-80" style={{ color: '#C9A84C' }}>
-                  Sign In
-                </Link>
-              </p>
-              <Link href="/" className="inline-block mt-3 text-[11px] text-white/20 hover:text-white/40 transition-colors uppercase tracking-widest font-semibold">
-                ← Back to Home
-              </Link>
             </div>
           </div>
         </div>
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: `
-        .placeholder\\:text-white\\/18::placeholder { color: rgba(255,255,255,0.18); }
-        input::placeholder { color: rgba(255,255,255,0.18); }
-        input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px #18181c inset !important; -webkit-text-fill-color: white !important; }
+        .login-page-wrapper {
+          position: fixed; inset: 0;
+          background-color: #f3f4f6;
+          display: flex; align-items: center; justify-content: center;
+          font-family: 'Inter', sans-serif; overflow: hidden;
+        }
+        
+        .bg-split {
+          position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+          background-image: url('/love.jpg'); background-size: cover; background-position: center;
+          clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); z-index: 0;
+        }
+        .bg-split::after {
+          content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45);
+        }
+
+        .login-card {
+          position: relative; z-index: 1;
+          width: 980px; height: 580px; max-height: 85vh;
+          background: #ffffff; border-radius: 36px; padding: 12px;
+          box-shadow: 0 30px 60px rgba(0,0,0,0.15); display: flex; overflow: hidden;
+        }
+
+        .left-panel {
+          position: absolute; top: 12px; left: 12px; bottom: 12px; width: 58%;
+          background-image: url('/love.jpg'); background-size: cover; background-position: center;
+          border-radius: 28px; overflow: hidden;
+        }
+        .left-panel::before {
+          content: ''; position: absolute; inset: 0;
+          background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.0) 40%, rgba(0,0,0,0.7) 100%);
+        }
+        .lp-content {
+          position: relative; z-index: 2; display: flex; flex-direction: column;
+          justify-content: space-between; height: 100%; padding: 32px 36px; padding-right: 15%;
+        }
+        .lp-top { display: flex; align-items: center; justify-content: space-between; }
+        .lp-title { color: #fff; font-size: 13.5px; font-weight: 700; letter-spacing: 0.5px; }
+
+        .lp-bottom { display: flex; align-items: center; justify-content: space-between; }
+        .profile { display: flex; align-items: center; gap: 12px; }
+        .profile-info { display: flex; flex-direction: column; }
+        .profile-name { color: #fff; font-size: 13.5px; font-weight: 700; }
+        .profile-role { color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 2px; }
+
+        .right-wrapper {
+          position: absolute; top: 12px; right: 12px; bottom: 12px; width: 50%;
+          pointer-events: none; z-index: 5;
+        }
+        .right-slant {
+          position: absolute; top: -50px; bottom: -50px; left: -20px; width: 150px;
+          background: #ffffff; transform: rotate(9.5deg); border-radius: 40px;
+          box-shadow: -15px 0 30px rgba(0,0,0,0.06);
+        }
+        .right-bg {
+          position: absolute; top: 0; right: 0; bottom: 0; left: 50px;
+          background: #ffffff; border-radius: 0 28px 28px 0;
+        }
+
+        .right-content {
+          position: absolute; inset: 0; pointer-events: auto; display: flex;
+          flex-direction: column; padding: 24px 44px;
+        }
+        .rp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: auto; }
+        .logo-img { height: 40px; width: auto; object-fit: contain; }
+
+        .form-container { width: 100%; max-width: 320px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; margin-bottom: auto; }
+        .greeting { font-size: 40px; font-weight: 900; color: #0f172a; margin-bottom: 4px; letter-spacing: -1px; line-height: 1.1; }
+        .greeting-sub { font-size: 14px; color: #64748b; margin-bottom: 24px; }
+
+        .input-group { width: 100%; margin-bottom: 14px; }
+        .input-group input { width: 100%; padding: 13px 16px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: #f8fafc; color: #0f172a; transition: all 0.2s; }
+        .input-group input::placeholder { color: #94a3b8; font-weight: 500; }
+        .input-group input:focus { border-color: #C9A84C; background: #fff; box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+
+        .btn-submit { width: 100%; padding: 15px; background: #e53e3e; border: none; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 20px; box-shadow: 0 4px 14px rgba(229,62,62,0.3); transition: all 0.2s; }
+        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(229,62,62,0.4); }
+        .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .signup-text { font-size: 12.5px; color: #64748b; margin-bottom: 0px; text-align: center; }
+        .signup-text a { color: #e53e3e; text-decoration: none; font-weight: 700; }
+
+        @media (max-width: 800px) {
+          .login-page-wrapper { position: static; min-height: 100vh; padding: 24px; display: flex; align-items: center; }
+          .login-card { height: auto; max-height: none; flex-direction: column; overflow: visible; padding: 0; width: 100%; }
+          .left-panel { position: relative; width: 100%; height: 260px; top: 0; left: 0; border-radius: 36px 36px 0 0; }
+          .right-wrapper { position: relative; width: 100%; height: auto; top: 0; left: 0; right: 0; padding: 32px 20px; }
+          .right-slant, .right-bg { display: none; }
+          .right-content { position: relative; padding: 0; }
+          .bg-split { clip-path: none; }
+        }
       `}} />
     </div>
   );

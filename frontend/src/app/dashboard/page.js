@@ -17,6 +17,7 @@ import ForcePasswordChangeOverlay from '@/components/dashboard/ForcePasswordChan
 import DirectorEscalationPanel from '@/components/dashboard/DirectorEscalationPanel';
 import AnalyticsDashboard from '@/components/dashboard/AnalyticsDashboard';
 import AdminProgramsPanel from '@/components/dashboard/AdminProgramsPanel';
+import DashboardProfile from '@/components/dashboard/DashboardProfile';
 
 function DashboardInner() {
   const router = useRouter();
@@ -101,6 +102,7 @@ function DashboardInner() {
           {activeTab === 'analytics' && <div className="dash-main px-10 py-6"><AnalyticsDashboard user={user} /></div>}
           {activeTab === 'admin_programs' && <div className="dash-main px-10 py-6"><AdminProgramsPanel user={user} /></div>}
           {activeTab === 'roster' && <div className="dash-main px-10 py-6"><RosterPanel user={user} /></div>}
+          {activeTab === 'profile' && <DashboardProfile user={user} onProfileUpdated={fetchUser} />}
           
           {activeTab.startsWith('pm_') && <ProgramManagerWorkspace user={user} activeTab={activeTab} />}
           {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} />}

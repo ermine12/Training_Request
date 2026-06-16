@@ -142,8 +142,8 @@ export default function VerticalStepper({ request, currentApproval, milestones =
 
         <Step 
           number="4" 
-          title="Agreement Ready" 
-          desc="Final agreement generated and pending signature."
+          title="Proposed Agreement" 
+          desc="Agreement proposed and pending response."
           isActive={currentIndex === 4}
           isPast={currentIndex > 4}
         />

@@ -563,8 +563,8 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                   </div>
                 )}
 
-                {/* Meeting Scheduler — visible on assign, active, and final tabs */}
-                {(activeTab === 'pm_assign' || activeTab === 'pm_active' || activeTab === 'pm_final') && selectedReqId && (
+                {/* Meeting Scheduler — visible on active and final tabs */}
+                {(activeTab === 'pm_active' || activeTab === 'pm_final') && selectedReqId && (
                   <div className="status-card mt-4" style={{ borderColor: 'var(--dash-gold)', borderLeftWidth: '3px' }}>
                     <div className="sc-top">
                       <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-[var(--dash-gold)] mr-2 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>

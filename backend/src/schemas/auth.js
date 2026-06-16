@@ -5,7 +5,7 @@ const nameRegex = /^[A-Za-z\s]+$/;
 // Regex for advanced strong password (at least 1 lower, 1 upper, 1 number, 1 special char)
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#._-])[A-Za-z\d@$!%*?&#._-]+$/;
 // Regex for Ethiopian phone numbers (+2519..., +2517..., 09..., 07...)
-const ethiopianPhoneRegex = /^(\+251|0)[97]\d{8}$/;
+const ethiopianPhoneRegex = /^(\+251|0)[\s\-]?[97]([\s\-]?\d){8}$/;
 
 const registerSchema = z.object({
   first_name: z.string()

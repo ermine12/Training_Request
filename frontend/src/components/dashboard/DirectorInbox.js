@@ -557,8 +557,8 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                   </div>
                 ) : null}
 
-                {/* Meeting Scheduler — visible when a request is selected (inbox or active) */}
-                {selectedReqId && (activeTab === 'inbox' || activeTab === 'director_active') && (
+                {/* Meeting Scheduler — visible when a request is active/final and staff is assigned */}
+                {selectedReqId && activeTab === 'director_active' && selectedReq?.staff_id && (
                   <div className="status-card mt-4" style={{ borderColor: 'var(--dash-gold)', borderLeftWidth: '3px' }}>
                     <div className="sc-top">
                       <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-[var(--dash-gold)] mr-2 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>

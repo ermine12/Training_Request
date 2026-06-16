@@ -788,35 +788,35 @@
 
   /* Light Mode */
   [data-theme="light"] .dashboard-theme {
-    --dash-bg:        #F4F8F9;
-    --dash-bg2:       #E8F1F3;
-    --dash-bg3:       #DDEAED;
-    --dash-surface:   #FFFFFF;
-    --dash-surface2:  #F0F7F9;
-    --dash-surface3:  rgba(13,98,114,0.03);
-    --dash-ink:       #0A1E26;
-    --dash-ink2:      rgba(10,30,38,0.65);
-    --dash-ink3:      rgba(10,30,38,0.38);
-    --dash-ink4:      rgba(10,30,38,0.12);
-    --dash-gold:      #E87722;
-    --dash-gold2:     #F28C3D;
-    --dash-goldbg:    rgba(232,119,34,0.08);
-    --dash-border:    rgba(13,98,114,0.10);
-    --dash-border2:   rgba(13,98,114,0.18);
-    --dash-borderg:   rgba(232,119,34,0.25);
-    --dash-shadow:    0 2px 16px rgba(13,98,114,0.08);
-    --dash-shadow2:   0 8px 48px rgba(13,98,114,0.13);
+    --dash-bg:        #F8F5F0;
+    --dash-bg2:       #EBE6DD;
+    --dash-bg3:       #DFD8CC;
+    --dash-surface:   #FDFCFB;
+    --dash-surface2:  #FFFFFF;
+    --dash-surface3:  rgba(10,25,48,0.03);
+    --dash-ink:       #0A1930;
+    --dash-ink2:      rgba(10,25,48,0.65);
+    --dash-ink3:      rgba(10,25,48,0.38);
+    --dash-ink4:      rgba(10,25,48,0.12);
+    --dash-gold:      #C9822B;
+    --dash-gold2:     #B07020;
+    --dash-goldbg:    rgba(201,130,43,0.08);
+    --dash-border:    rgba(10,25,48,0.10);
+    --dash-border2:   rgba(10,25,48,0.18);
+    --dash-borderg:   rgba(201,130,43,0.25);
+    --dash-shadow:    0 2px 16px rgba(10,25,48,0.08);
+    --dash-shadow2:   0 8px 48px rgba(10,25,48,0.13);
     --dash-green:     #1D9A5F;
     --dash-greenbg:   rgba(29,154,95,0.08);
     --dash-red:       #C0392B;
     --dash-redbg:     rgba(192,57,43,0.08);
     --dash-blue:      #2563A8;
     --dash-bluebg:    rgba(37,99,168,0.08);
-    --dash-new-bg:    rgba(13,98,114,0.10);
-    --dash-new-color: #0D6272;
-    --dash-card-bg:   #FFFFFF;
-    --dash-card-sel:  #EEF6F8;
-    --dash-nav-bg:    rgba(255,255,255,0.95);
+    --dash-new-bg:    rgba(10,25,48,0.10);
+    --dash-new-color: #0A1930;
+    --dash-card-bg:   #FDFCFB;
+    --dash-card-sel:  #F8F5F0;
+    --dash-nav-bg:    rgba(253,252,251,0.95);
   }
 
   .dashboard-theme {

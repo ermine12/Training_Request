@@ -12,8 +12,7 @@ export default function RosterPanel({ user }) {
     last_name: '',
     phone_number: '',
     email: '',
-    role: '',
-    password: ''
+    role: ''
   });
   
   const [actionLoading, setActionLoading] = useState(false);
@@ -78,7 +77,6 @@ export default function RosterPanel({ user }) {
 
     try {
       const payload = { ...formData };
-      if (!payload.password) delete payload.password; // Trigger backend auto-generation
 
       const data = await handleFetch('/admin/users', {
         method: 'POST',
@@ -98,8 +96,7 @@ export default function RosterPanel({ user }) {
         last_name: '',
         phone_number: '',
         email: '',
-        role: formData.role,
-        password: ''
+        role: formData.role
       });
 
       await fetchUsers(); // Refresh the list
@@ -301,16 +298,7 @@ export default function RosterPanel({ user }) {
               />
             </div>
 
-            <div>
-              <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Password (Optional)</label>
-              <input
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({...formData, password: e.target.value})}
-                className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
-                placeholder="Leave blank to auto-generate"
-              />
-            </div>
+
 
             <div className="pt-4">
               <button

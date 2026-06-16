@@ -3,7 +3,7 @@ const { z } = require('zod');
 // Regex for alphabetic characters and spaces only
 const nameRegex = /^[A-Za-z\s]+$/;
 // Regex for Ethiopian phone numbers (+2519..., +2517..., 09..., 07...)
-const ethiopianPhoneRegex = /^(\+251|0)[97]\d{8}$/;
+const ethiopianPhoneRegex = /^(\+251|0)[\s\-]?[97]([\s\-]?\d){8}$/;
 
 // Schema for an Admin/Manager to create an internal user
 const createUserSchema = z.object({

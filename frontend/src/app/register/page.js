@@ -84,11 +84,7 @@ export default function RegisterPage() {
           <div className="right-content" style={{ padding: '24px 20px', overflowY: 'auto' }}>
             <div className="form-container" style={{ margin: 'auto', paddingTop: '20px', paddingBottom: '20px' }}>
               
-              <div className="flex items-center justify-between mb-4">
-                <Image src="/logo-transparent.png" alt="SSGI Logo" width={100} height={32} className="logo-img" style={{ height: '32px' }} />
-              </div>
-
-              <h1 className="greeting" style={{ fontSize: '32px' }}>Create Account</h1>
+              <h1 className="greeting" style={{ fontSize: '28px', marginBottom: '8px' }}>Welcome to SSGI Training Portal</h1>
               <p className="greeting-sub">Fill in your details to open a secure channel with SSGI.</p>
 
               {error && (
@@ -148,6 +144,21 @@ export default function RegisterPage() {
 
               <div className="signup-text">
                 Already have an account? <Link href="/login">Sign In</Link>
+              </div>
+
+              <div className="social-icons">
+                <a href="https://web.facebook.com/esstiethiopia?_rdc=1&_rdr#" target="_blank" rel="noopener noreferrer" className="social-icon">
+                  <svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/></svg>
+                </a>
+                <a href="https://x.com/ssgi2022" target="_blank" rel="noopener noreferrer" className="social-icon">
+                  <svg fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/channel/UCiFzlJraHEdMPH6FikAMHww" target="_blank" rel="noopener noreferrer" className="social-icon">
+                  <svg fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.5 12 3.5 12 3.5s-7.505 0-9.377.55a3.016 3.016 0 0 0-2.122 2.136C0 8.078 0 12 0 12s0 3.922.501 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.55 9.377.55 9.377.55s7.505 0 9.377-.55a3.016 3.016 0 0 0 2.122-2.136C24 15.922 24 12 24 12s0-3.922-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://t.me/spacegeospatial" target="_blank" rel="noopener noreferrer" className="social-icon">
+                  <svg fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.836 8.358-1.996 9.394c-.152.686-.554.854-1.123.535l-3.104-2.288-1.498 1.442c-.166.166-.305.305-.625.305l.223-3.167 5.762-5.204c.25-.223-.055-.347-.388-.125L8.01 13.722 4.945 12.76c-.667-.208-.68-.667.139-.986l11.97-4.618c.556-.208 1.042.125.826 1.196z"/></svg>
+                </a>
               </div>
 
             </div>
@@ -237,6 +248,10 @@ export default function RegisterPage() {
 
         .signup-text { font-size: 12.5px; color: #64748b; margin-bottom: 0px; text-align: center; }
         .signup-text a { color: #e53e3e; text-decoration: none; font-weight: 700; }
+
+        .social-icons { display: flex; gap: 14px; justify-content: center; margin-top: 16px; }
+        .social-icon { width: 36px; height: 36px; border-radius: 10px; background: #fff; border: 1.5px solid #e2e8f0; display: flex; align-items: center; justify-content: center; color: #64748b; cursor: pointer; transition: all 0.2s; text-decoration: none; }
+        .social-icon:hover { border-color: #C9A84C; color: #C9822B; background: #fffcf5; }
 
         @media (max-width: 800px) {
           .login-page-wrapper { position: static; min-height: 100vh; padding: 24px; display: flex; align-items: center; }

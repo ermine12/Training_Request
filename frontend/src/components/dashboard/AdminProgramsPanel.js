@@ -88,32 +88,32 @@ export default function AdminProgramsPanel({ user }) {
   if (loading) {
     return (
       <div className="flex w-full h-full items-center justify-center">
-        <div className="w-11 h-11 border-[3px] border-white/10 border-t-[#E9ED2B] rounded-full animate-spin" />
+        <div className="w-11 h-11 border-[3px] border-border border-t-gold rounded-full animate-spin" />
       </div>
     );
   }
 
-  const inputClass = "w-full bg-[#1A1A1D] border border-white/10 text-white p-4 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] placeholder-white/30";
+  const inputClass = "w-full bg-ink2 border border-border text-cream p-4 rounded-xl text-[14px] outline-none focus:border-gold placeholder-muted";
 
   return (
     <div className="w-full py-8 px-4">
       {/* Header */}
       <div className="flex justify-between items-center mb-10">
         <div>
-          <h1 className="text-[32px] font-black text-white tracking-[-0.5px] mb-2">Training Programs</h1>
-          <p className="text-[#8E8E93] text-sm">Manage predefined training programs that appear on the landing page.</p>
+          <h1 className="text-[32px] font-black text-cream tracking-[-0.5px] mb-2">Training Programs</h1>
+          <p className="text-muted text-sm">Manage predefined training programs that appear on the landing page.</p>
         </div>
         <button
           onClick={() => { resetForm(); setShowForm(true); }}
-          className="bg-[#E9ED2B] text-black px-6 py-3 rounded-xl font-extrabold uppercase text-[12px] tracking-wider hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] transition-all"
+          className="bg-gold text-ink px-6 py-3 rounded-xl font-extrabold uppercase text-[12px] tracking-wider hover:opacity-80 transition-all"
         >
           + Add Program
         </button>
       </div>
 
       {/* Programs Table */}
-      <div className="bg-[#111114] border border-white/5 rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 p-4 border-b border-white/10 text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px]">
+      <div className="bg-ink2 border border-border rounded-2xl overflow-hidden">
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 p-4 border-b border-border text-[10px] font-extrabold text-muted uppercase tracking-[2px]">
           <span>Title</span>
           <span>Field</span>
           <span>Duration</span>
@@ -122,30 +122,30 @@ export default function AdminProgramsPanel({ user }) {
         </div>
 
         {programs.length === 0 ? (
-          <div className="p-8 text-center text-[#8E8E93]">No programs found. Add one above.</div>
+          <div className="p-8 text-center text-muted">No programs found. Add one above.</div>
         ) : (
           programs.map(p => (
-            <div key={p.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 p-4 border-b border-white/5 items-center hover:bg-white/[0.02] transition-colors">
+            <div key={p.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 p-4 border-b border-border items-center hover:bg-dim transition-colors">
               <div>
-                <p className="text-white font-bold text-[14px]">{p.title}</p>
-                <p className="text-[#8E8E93] text-[12px] truncate mt-0.5">{p.goal}</p>
+                <p className="text-cream font-bold text-[14px]">{p.title}</p>
+                <p className="text-muted text-[12px] truncate mt-0.5">{p.goal}</p>
               </div>
-              <span className="text-white/60 text-[13px]">{p.field}</span>
-              <span className="text-white/60 text-[13px]">{p.standard_duration}</span>
-              <span className={`text-[11px] font-bold uppercase ${p.is_active ? 'text-green-400' : 'text-red-400'}`}>
+              <span className="text-muted text-[13px]">{p.field}</span>
+              <span className="text-muted text-[13px]">{p.standard_duration}</span>
+              <span className={`text-[11px] font-bold uppercase ${p.is_active ? 'text-green-500' : 'text-red-500'}`}>
                 {p.is_active ? 'Active' : 'Inactive'}
               </span>
               <div className="flex gap-2">
                 <button
                   onClick={() => openEdit(p)}
-                  className="text-[11px] text-[#E9ED2B] font-bold uppercase tracking-wider hover:underline"
+                  className="text-[11px] text-gold font-bold uppercase tracking-wider hover:underline"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => handleToggleActive(p)}
                   disabled={actionLoading}
-                  className={`text-[11px] font-bold uppercase tracking-wider hover:underline ${p.is_active ? 'text-red-400' : 'text-green-400'}`}
+                  className={`text-[11px] font-bold uppercase tracking-wider hover:underline ${p.is_active ? 'text-red-500' : 'text-green-500'}`}
                 >
                   {p.is_active ? 'Deactivate' : 'Activate'}
                 </button>
@@ -157,15 +157,15 @@ export default function AdminProgramsPanel({ user }) {
 
       {/* Add/Edit Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#111114] border border-[#E9ED2B]/20 p-8 rounded-2xl max-w-lg w-full">
-            <h3 className="text-xl font-bold text-white mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 backdrop-blur-sm">
+          <div className="bg-ink2 border border-border-gold p-8 rounded-2xl max-w-lg w-full">
+            <h3 className="text-xl font-bold text-cream mb-6">
               {editingProgram ? 'Edit Program' : 'Add New Program'}
             </h3>
 
             <div className="space-y-4 mb-6">
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px] mb-2">Title</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[2px] mb-2">Title</label>
                 <input
                   value={formData.title}
                   onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
@@ -174,7 +174,7 @@ export default function AdminProgramsPanel({ user }) {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px] mb-2">Field</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[2px] mb-2">Field</label>
                 <input
                   value={formData.field}
                   onChange={e => setFormData(prev => ({ ...prev, field: e.target.value }))}
@@ -183,7 +183,7 @@ export default function AdminProgramsPanel({ user }) {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px] mb-2">Goal / Description</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[2px] mb-2">Goal / Description</label>
                 <textarea
                   value={formData.goal}
                   onChange={e => setFormData(prev => ({ ...prev, goal: e.target.value }))}
@@ -192,7 +192,7 @@ export default function AdminProgramsPanel({ user }) {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px] mb-2">Standard Duration</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[2px] mb-2">Standard Duration</label>
                 <input
                   value={formData.standard_duration}
                   onChange={e => setFormData(prev => ({ ...prev, standard_duration: e.target.value }))}
@@ -205,14 +205,14 @@ export default function AdminProgramsPanel({ user }) {
             <div className="flex justify-end gap-4">
               <button
                 onClick={resetForm}
-                className="px-6 py-3 rounded-xl text-white/60 hover:text-white transition-colors"
+                className="px-6 py-3 rounded-xl text-muted hover:text-cream transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={actionLoading}
-                className="bg-[#E9ED2B] text-black px-8 py-3 rounded-xl font-extrabold uppercase tracking-wider hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] transition-all disabled:opacity-50"
+                className="bg-gold text-ink px-8 py-3 rounded-xl font-extrabold uppercase tracking-wider hover:opacity-80 transition-all disabled:opacity-50"
               >
                 {actionLoading ? 'Saving...' : editingProgram ? 'Update' : 'Create'}
               </button>

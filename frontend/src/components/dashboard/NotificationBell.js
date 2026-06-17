@@ -25,9 +25,10 @@ export default function NotificationBell() {
     // Initial fetch
     fetchNotifications();
 
-    // Polling every 10 seconds
     const interval = setInterval(() => {
-      fetchNotifications(false);
+      if (document.visibilityState === 'visible') {
+        fetchNotifications(false);
+      }
     }, 10000);
 
     return () => clearInterval(interval);

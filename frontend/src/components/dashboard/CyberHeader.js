@@ -56,7 +56,11 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 15000); // poll every 15s
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+      }
+    }, 15000); // poll every 15s
     return () => clearInterval(interval);
   }, []);
 
@@ -85,7 +89,7 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
         <img
           src="/logo-transparent.png"
           alt="SSGI"
-          style={{ height: '56px', width: 'auto', objectFit: 'contain' }}
+          style={{ height: '60px', width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.05))' }}
         />
       </a>
 

@@ -23,7 +23,11 @@ export default function Navbar({ user, handleLogout }) {
   useEffect(() => {
     fetchNotifications();
     // Poll every 30 seconds for new notifications
-    const interval = setInterval(fetchNotifications, 30000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+      }
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 

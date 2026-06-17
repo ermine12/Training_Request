@@ -69,7 +69,11 @@ export default function PublicNav() {
         .catch(() => {});
       // Only fetch notifications if logged in
       fetchNotifications();
-      const interval = setInterval(fetchNotifications, 15000);
+      const interval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          fetchNotifications();
+        }
+      }, 15000);
       return () => clearInterval(interval);
     }
   }, []);

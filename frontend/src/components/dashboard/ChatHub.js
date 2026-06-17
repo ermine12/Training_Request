@@ -26,7 +26,9 @@ export default function ChatHub({ requestId, currentUserId }) {
     fetchMessages(true);
     // Polling every 3 seconds
     const intervalId = setInterval(() => {
-      fetchMessages(false);
+      if (document.visibilityState === 'visible') {
+        fetchMessages(false);
+      }
     }, 3000);
     
     return () => clearInterval(intervalId);

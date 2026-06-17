@@ -112,14 +112,14 @@ export default function RosterPanel({ user }) {
       
       {/* LEFT: ROSTER TABLE */}
       {user?.role === 'admin' && (
-        <section className="flex-1 flex flex-col h-full bg-[#111114] border border-white/10 rounded-3xl p-8 relative overflow-hidden">
+        <section className="flex-1 flex flex-col h-full bg-ink2 border border-border rounded-3xl p-8 relative overflow-hidden">
         {/* Glow effect */}
-        <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-[#E9ED2B]/5 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-gold/5 rounded-full blur-[100px] pointer-events-none" />
         
         <div className="flex justify-between items-center mb-8 relative z-10">
           <div>
-            <h2 className="text-2xl font-black text-white tracking-[-0.5px]">Agency Roster</h2>
-            <p className="text-[#8E8E93] text-sm mt-1">Manage personnel and assignments</p>
+            <h2 className="text-2xl font-black text-cream tracking-[-0.5px]">Agency Roster</h2>
+            <p className="text-muted text-sm mt-1">Manage personnel and assignments</p>
           </div>
           <div className="flex items-center gap-4">
             {updateMessage && (
@@ -127,7 +127,7 @@ export default function RosterPanel({ user }) {
                 {updateMessage}
               </div>
             )}
-            <div className="text-[#E9ED2B] text-[11px] font-extrabold uppercase tracking-[2px] bg-[#E9ED2B]/10 px-4 py-2 rounded-xl whitespace-nowrap">
+            <div className="text-gold text-[11px] font-extrabold uppercase tracking-[2px] bg-gold/10 px-4 py-2 rounded-xl whitespace-nowrap">
               {users.filter(u => u.is_active).length} Active Users
             </div>
           </div>
@@ -135,13 +135,13 @@ export default function RosterPanel({ user }) {
 
         {loading ? (
           <div className="flex flex-1 items-center justify-center">
-             <div className="w-10 h-10 border-[3px] border-white/10 border-t-[#E9ED2B] rounded-full animate-spin" />
+             <div className="w-10 h-10 border-[3px] border-border border-t-gold rounded-full animate-spin" />
           </div>
         ) : (
           <div className="overflow-y-auto custom-scrollbar pr-4 relative z-10 flex-1">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[2px]">
+                <tr className="border-b border-border text-[10px] font-extrabold text-muted uppercase tracking-[2px]">
                   <th className="pb-4 pl-2">Name</th>
                   <th className="pb-4">Role</th>
                   <th className="pb-4">Email</th>
@@ -150,19 +150,19 @@ export default function RosterPanel({ user }) {
               </thead>
               <tbody>
                 {users.map(u => (
-                  <tr key={u.user_id} className={`border-b border-white/5 transition-colors ${!u.is_active ? 'opacity-50' : 'hover:bg-white/5'}`}>
-                    <td className="py-4 pl-2 font-bold text-white text-[14px]">
+                  <tr key={u.user_id} className={`border-b border-border transition-colors ${!u.is_active ? 'opacity-50' : 'hover:bg-dim'}`}>
+                    <td className="py-4 pl-2 font-bold text-cream text-[14px]">
                       {u.first_name} {u.last_name}
-                      {!u.is_active && <span className="ml-2 text-[9px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded uppercase tracking-wider">Inactive</span>}
+                      {!u.is_active && <span className="ml-2 text-[9px] bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded uppercase tracking-wider">Inactive</span>}
                     </td>
                     <td className="py-4">
                       {user?.user_id === u.user_id ? (
                         <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded ${
-                          u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
-                          u.role === 'director' ? 'bg-blue-500/20 text-blue-400' :
-                          u.role === 'program_manager' ? 'bg-[#E9ED2B]/20 text-[#E9ED2B]' :
-                          u.role === 'staff' ? 'bg-green-500/20 text-green-400' :
-                          'bg-white/10 text-white/60'
+                          u.role === 'admin' ? 'bg-purple-500/20 text-purple-500' :
+                          u.role === 'director' ? 'bg-blue-500/20 text-blue-500' :
+                          u.role === 'program_manager' ? 'bg-gold/20 text-gold' :
+                          u.role === 'staff' ? 'bg-green-500/20 text-green-500' :
+                          'bg-border text-muted'
                         }`}>
                           {u.role.replace(/_/g, ' ')}
                         </span>
@@ -171,20 +171,20 @@ export default function RosterPanel({ user }) {
                           value={u.role}
                           onChange={(e) => handleUpdateUser(u.user_id, { role: e.target.value })}
                           className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded cursor-pointer outline-none appearance-none ${
-                            u.role === 'admin' ? 'bg-purple-500/20 text-purple-400' :
-                            u.role === 'director' ? 'bg-blue-500/20 text-blue-400' :
-                            u.role === 'program_manager' ? 'bg-[#E9ED2B]/20 text-[#E9ED2B]' :
-                            u.role === 'staff' ? 'bg-green-500/20 text-green-400' :
-                            'bg-white/10 text-white/60'
+                            u.role === 'admin' ? 'bg-purple-500/20 text-purple-500' :
+                            u.role === 'director' ? 'bg-blue-500/20 text-blue-500' :
+                            u.role === 'program_manager' ? 'bg-gold/20 text-gold' :
+                            u.role === 'staff' ? 'bg-green-500/20 text-green-500' :
+                            'bg-border text-muted'
                           }`}
                         >
                           {['admin', 'director', 'program_manager', 'staff', 'client'].map(r => (
-                            <option key={r} value={r} className="bg-[#111114] text-white">{r.replace(/_/g, ' ')}</option>
+                            <option key={r} value={r} className="bg-ink2 text-cream">{r.replace(/_/g, ' ')}</option>
                           ))}
                         </select>
                       )}
                     </td>
-                    <td className="py-4 text-[#8E8E93] text-[13px]">{u.email}</td>
+                    <td className="py-4 text-muted text-[13px]">{u.email}</td>
                     <td className="py-4 pr-2 text-right">
                       {user?.user_id !== u.user_id && (
                         <button
@@ -211,8 +211,8 @@ export default function RosterPanel({ user }) {
       {/* RIGHT: CREATE PERSONNEL FORM */}
       <section className={`flex flex-col h-full overflow-y-auto custom-scrollbar ${user?.role === 'admin' ? 'w-[450px]' : 'w-full max-w-2xl mx-auto'}`}>
         <div className="workspace-card rounded-3xl p-8 flex-1">
-          <h3 className="text-xl font-black text-white mb-2">Onboard Personnel</h3>
-          <p className="text-[#8E8E93] text-[13px] mb-6">Create new accounts or promote existing clients.</p>
+          <h3 className="text-xl font-black text-cream mb-2">Onboard Personnel</h3>
+          <p className="text-muted text-[13px] mb-6">Create new accounts or promote existing clients.</p>
 
           {error && (
             <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-[13px] font-semibold text-red-400">
@@ -222,16 +222,16 @@ export default function RosterPanel({ user }) {
 
           {successData && (
             <div className="mb-6 rounded-xl border border-green-500/30 bg-green-500/10 p-5">
-              <h4 className="text-green-400 font-extrabold text-[14px] mb-2">{successData.message}</h4>
-              <p className="text-white/80 text-[13px] mb-4">
-                The account <strong className="text-white">{successData.user.email}</strong> is now registered as a <strong className="text-white uppercase text-[11px]">{successData.user.role.replace(/_/g, ' ')}</strong>.
+              <h4 className="text-green-500 font-extrabold text-[14px] mb-2">{successData.message}</h4>
+              <p className="text-cream/80 text-[13px] mb-4">
+                The account <strong className="text-cream">{successData.user.email}</strong> is now registered as a <strong className="text-cream uppercase text-[11px]">{successData.user.role.replace(/_/g, ' ')}</strong>.
               </p>
               
               {successData.generated_password && (
-                <div className="bg-[#0A0A0C] border border-white/10 rounded-xl p-4">
-                  <p className="text-[#8E8E93] text-[10px] font-extrabold uppercase tracking-[1px] mb-1">Temporary Password generated</p>
-                  <p className="text-[#E9ED2B] text-[20px] font-mono font-bold tracking-widest">{successData.generated_password}</p>
-                  <p className="text-red-400 text-[10px] uppercase font-bold mt-2">! They must change this on first login</p>
+                <div className="bg-ink border border-border rounded-xl p-4">
+                  <p className="text-muted text-[10px] font-extrabold uppercase tracking-[1px] mb-1">Temporary Password generated</p>
+                  <p className="text-gold text-[20px] font-mono font-bold tracking-widest">{successData.generated_password}</p>
+                  <p className="text-red-500 text-[10px] uppercase font-bold mt-2">! They must change this on first login</p>
                 </div>
               )}
             </div>
@@ -239,12 +239,12 @@ export default function RosterPanel({ user }) {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Select Role</label>
+              <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[1.5px] mb-2">Select Role</label>
               <select
                 required
                 value={formData.role}
                 onChange={(e) => setFormData({...formData, role: e.target.value})}
-                className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors appearance-none cursor-pointer"
+                className="w-full bg-ink2 border border-border text-cream px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-gold transition-colors appearance-none cursor-pointer"
               >
                 {availableRoles.map(r => (
                   <option key={r} value={r}>{r.replace(/_/g, ' ').toUpperCase()}</option>
@@ -254,47 +254,47 @@ export default function RosterPanel({ user }) {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">First Name</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[1.5px] mb-2">First Name</label>
                 <input
                   type="text"
                   required
                   value={formData.first_name}
                   onChange={(e) => setFormData({...formData, first_name: e.target.value})}
-                  className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                  className="w-full bg-ink2 border border-border text-cream px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-gold transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Last Name</label>
+                <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[1.5px] mb-2">Last Name</label>
                 <input
                   type="text"
                   required
                   value={formData.last_name}
                   onChange={(e) => setFormData({...formData, last_name: e.target.value})}
-                  className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                  className="w-full bg-ink2 border border-border text-cream px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-gold transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Phone Number</label>
+              <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[1.5px] mb-2">Phone Number</label>
               <input
                 type="tel"
                 required
                 value={formData.phone_number}
                 onChange={(e) => setFormData({...formData, phone_number: e.target.value})}
-                className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                className="w-full bg-ink2 border border-border text-cream px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-gold transition-colors"
                 placeholder="+251..."
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold text-[#8E8E93] uppercase tracking-[1.5px] mb-2">Email</label>
+              <label className="block text-[10px] font-extrabold text-muted uppercase tracking-[1.5px] mb-2">Email</label>
               <input
                 type="email"
                 required
                 value={formData.email}
                 onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full bg-[#1A1A1D] border border-white/10 text-white px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-[#E9ED2B] transition-colors"
+                className="w-full bg-ink2 border border-border text-cream px-5 py-3.5 rounded-xl text-[14px] outline-none focus:border-gold transition-colors"
               />
             </div>
 
@@ -304,7 +304,7 @@ export default function RosterPanel({ user }) {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#E9ED2B] py-4 text-[13px] font-extrabold uppercase tracking-[1.5px] text-black hover:shadow-[0_0_20px_rgba(233,237,43,0.3)] transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gold py-4 text-[13px] font-extrabold uppercase tracking-[1.5px] text-ink hover:opacity-80 transition-all disabled:opacity-50"
               >
                 {actionLoading ? 'Provisioning...' : 'Provision Account'}
               </button>

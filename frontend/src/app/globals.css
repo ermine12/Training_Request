@@ -827,10 +827,10 @@
 
   /* ══════════ DASHBOARD TOP NAV ══════════ */
   .topnav {
-    @apply shrink-0 flex items-center h-[58px] px-7 z-[100];
+    @apply shrink-0 flex items-center h-[70px] px-8 z-[100];
     background: var(--dash-nav-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
     border-bottom: 1px solid var(--dash-border);
   }
   .tn-logo {
@@ -863,52 +863,62 @@
     @apply h-full;
   }
   .tn-nav a, .tn-nav button {
-    @apply flex items-center h-full px-4 text-[9.5px] font-normal tracking-[0.2em] uppercase no-underline whitespace-nowrap;
+    @apply flex items-center h-full px-5 text-[11px] font-semibold tracking-[0.15em] uppercase no-underline whitespace-nowrap;
     color: var(--dash-ink3);
     border-bottom: 2px solid transparent;
-    transition: color .2s, border-color .2s;
+    transition: all .2s ease;
   }
   .tn-nav a:hover, .tn-nav button:hover {
-    color: var(--dash-ink2);
+    color: var(--dash-ink);
+    background: var(--dash-surface2);
   }
   .tn-nav a.on, .tn-nav button.on {
     color: var(--dash-ink);
     border-bottom-color: var(--dash-gold);
+    background: linear-gradient(to top, var(--dash-surface3) 0%, transparent 100%);
   }
   .tn-right {
-    @apply flex items-center gap-3.5 ml-auto shrink-0;
+    @apply flex items-center gap-4 ml-auto shrink-0;
   }
-  .tn-bell {
-    @apply w-8 h-8 flex items-center justify-center cursor-pointer relative;
-    border: 1px solid var(--dash-border2);
+  .tn-bell, .tn-toggle {
+    @apply w-[38px] h-[38px] flex items-center justify-center cursor-pointer relative rounded-full;
+    background: var(--dash-surface2);
+    border: 1px solid var(--dash-border);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .tn-bell:hover, .tn-toggle:hover { 
     background: var(--dash-surface3);
-    transition: border-color .2s;
+    border-color: var(--dash-borderg);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
   }
-  .tn-bell:hover { border-color: var(--dash-borderg); }
-  .tn-bell svg { width: 14px; height: 14px; stroke: var(--dash-ink3); fill: none; stroke-width: 1.5; }
+  .tn-bell svg, .tn-toggle svg { 
+    width: 18px; height: 18px; stroke: var(--dash-ink2); fill: none; stroke-width: 1.8; transition: stroke .3s; 
+  }
+  .tn-bell:hover svg, .tn-toggle:hover svg {
+    stroke: var(--dash-ink);
+  }
   .tn-bell-dot {
-    @apply absolute w-1.5 h-1.5 rounded-full;
-    top: 7px; right: 7px;
+    @apply absolute w-2 h-2 rounded-full;
+    top: 8px; right: 8px;
     background: var(--dash-gold);
-    border: 1.5px solid var(--dash-bg);
+    border: 2px solid var(--dash-nav-bg);
   }
-  .tn-user { @apply text-right; }
-  .tn-uname { font-size: 11px; font-weight: 400; color: var(--dash-ink); letter-spacing: 0.04em; }
-  .tn-role { font-size: 9px; font-weight: 300; color: var(--dash-ink3); letter-spacing: 0.14em; text-transform: uppercase; }
+  .tn-user { @apply text-right mr-2; }
+  .tn-uname { font-size: 13px; font-weight: 600; color: var(--dash-ink); letter-spacing: 0.02em; line-height: 1.2; }
+  .tn-role { font-size: 10px; font-weight: 600; color: var(--dash-ink3); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
   .tn-av {
-    @apply w-8 h-8 rounded-full flex items-center justify-center cursor-pointer;
-    border: 1px solid var(--dash-borderg);
-    background: var(--dash-goldbg);
-    font-size: 10px; font-weight: 500; color: var(--dash-gold);
-  }
-  .tn-toggle {
-    @apply w-8 h-8 flex items-center justify-center cursor-pointer ml-1;
-    border: 1px solid var(--dash-border2);
+    @apply w-10 h-10 rounded-full flex items-center justify-center cursor-pointer relative;
+    border: 2px solid var(--dash-border);
     background: var(--dash-surface3);
-    transition: border-color .2s;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    font-size: 12px; font-weight: 600; color: var(--dash-gold);
   }
-  .tn-toggle:hover { border-color: var(--dash-borderg); }
-  .tn-toggle svg { width: 14px; height: 14px; stroke: var(--dash-ink3); fill: none; stroke-width: 1.5; transition: stroke .3s; }
+  .tn-av:hover {
+    border-color: var(--dash-gold);
+    transform: scale(1.05);
+  }
 
   /* ══════════ DASHBOARD LAYOUT ══════════ */
   .dash-layout {

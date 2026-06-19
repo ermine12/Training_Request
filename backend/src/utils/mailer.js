@@ -37,7 +37,7 @@ const sendVerificationEmail = async (email, token) => {
       return;
     }
     await transporter.sendMail(mailOptions);
-    console.log(`Verification email sent to ${email}`);
+    if (process.env.NODE_ENV !== 'production') console.log(`Verification email sent to ${email}`);
   } catch (error) {
     console.error(`Error sending verification email to ${email}:`, error);
   }
@@ -72,7 +72,7 @@ const sendPasswordResetEmail = async (email, token) => {
       return;
     }
     await transporter.sendMail(mailOptions);
-    console.log(`Password reset email sent to ${email}`);
+    if (process.env.NODE_ENV !== 'production') console.log(`Password reset email sent to ${email}`);
   } catch (error) {
     console.error(`Error sending password reset email to ${email}:`, error);
   }
@@ -107,12 +107,12 @@ const sendStaffWelcomeEmail = async (email, password, role, firstName) => {
     if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
       console.log('--- MOCK EMAIL ---');
       console.log(`To: ${email}`);
-      console.log(`Password: ${password}`);
+      console.log('Password: [HIDDEN]');
       console.log('------------------');
       return;
     }
     await transporter.sendMail(mailOptions);
-    console.log(`Staff welcome email sent to ${email}`);
+    if (process.env.NODE_ENV !== 'production') console.log(`Staff welcome email sent to ${email}`);
   } catch (error) {
     console.error(`Error sending staff welcome email to ${email}:`, error);
   }

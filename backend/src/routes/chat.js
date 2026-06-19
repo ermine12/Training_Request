@@ -2,7 +2,6 @@ const express = require('express');
 const prisma = require('../config/prisma');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken } = require('../middleware/auth');
-const upload = require('../middleware/upload');
 const { uploadChat } = require('../middleware/upload');
 const path = require('path');
 const fs = require('fs');

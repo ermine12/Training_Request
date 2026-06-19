@@ -471,16 +471,10 @@
   }
 
   .program-card {
-    @apply border-r border-b overflow-hidden opacity-0 transform;
+    @apply border-r border-b overflow-hidden;
     border-color: var(--border);
-    transform: translateY(16px);
     background-color: var(--program-bg);
-    transition: opacity 0.5s ease, transform 0.5s ease, background 0.3s, box-shadow 0.3s;
-  }
-
-  .program-card.vis {
-    @apply opacity-100;
-    transform: translateY(0);
+    transition: background 0.3s, box-shadow 0.3s;
   }
 
   .program-card:hover {

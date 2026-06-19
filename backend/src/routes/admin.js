@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRoles } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { createUserSchema } = require('../schemas/admin');
 const asyncHandler = require('express-async-handler');
@@ -235,11 +235,7 @@ router.put('/users/:id', authenticateToken, asyncHandler(async (req, res) => {
 // ══════════════════════════════════════════════════
 // GET /api/admin/analytics — Dashboard metrics
 // ══════════════════════════════════════════════════
-router.get('/analytics', authenticateToken, asyncHandler(async (req, res) => {
-  const allowedRoles = ['admin', 'director', 'program_manager'];
-  if (!allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.get('/analytics', authenticateToken, requireRoles(['admin', 'director', 'program_manager']), asyncHandler(async (req, res) => {
 
   const [total, pending, negotiation, completed, declined, byMonth] = await Promise.all([
     prisma.training_requests.count(),
@@ -284,11 +280,7 @@ router.get('/analytics', authenticateToken, asyncHandler(async (req, res) => {
 // ══════════════════════════════════════════════════
 
 // GET all programs (including inactive)
-router.get('/programs', authenticateToken, asyncHandler(async (req, res) => {
-  const allowedRoles = ['admin', 'director', 'program_manager'];
-  if (!allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.get('/programs', authenticateToken, requireRoles(['admin', 'director', 'program_manager']), asyncHandler(async (req, res) => {
 
   const programs = await prisma.predefined_programs.findMany({
     orderBy: { title: 'asc' }
@@ -298,11 +290,7 @@ router.get('/programs', authenticateToken, asyncHandler(async (req, res) => {
 }));
 
 // POST create a new program
-router.post('/programs', authenticateToken, asyncHandler(async (req, res) => {
-  const allowedRoles = ['admin', 'director', 'program_manager'];
-  if (!allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.post('/programs', authenticateToken, requireRoles(['admin', 'director', 'program_manager']), asyncHandler(async (req, res) => {
 
   const { title, field, goal, standard_duration } = req.body;
   if (!title || !field || !goal || !standard_duration) {
@@ -317,11 +305,7 @@ router.post('/programs', authenticateToken, asyncHandler(async (req, res) => {
 }));
 
 // PUT update a program
-router.put('/programs/:id', authenticateToken, asyncHandler(async (req, res) => {
-  const allowedRoles = ['admin', 'director', 'program_manager'];
-  if (!allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.put('/programs/:id', authenticateToken, requireRoles(['admin', 'director', 'program_manager']), asyncHandler(async (req, res) => {
 
   const { id } = req.params;
   const { title, field, goal, standard_duration, is_active } = req.body;
@@ -341,11 +325,7 @@ router.put('/programs/:id', authenticateToken, asyncHandler(async (req, res) => 
 }));
 
 // DELETE (soft-delete / deactivate) a program
-router.delete('/programs/:id', authenticateToken, asyncHandler(async (req, res) => {
-  const allowedRoles = ['admin', 'director', 'program_manager'];
-  if (!allowedRoles.includes(req.user.role)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.delete('/programs/:id', authenticateToken, requireRoles(['admin', 'director', 'program_manager']), asyncHandler(async (req, res) => {
 
   const { id } = req.params;
   await prisma.predefined_programs.update({

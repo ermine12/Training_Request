@@ -42,22 +42,8 @@ router.post('/register', validate(registerSchema), asyncHandler(async (req, res)
 
   const existingUser = await prisma.users.findUnique({ where: { email } });
   if (existingUser) {
-    const match = await bcrypt.compare(password, existingUser.password_hash);
-    if (!match) {
-      res.status(409);
-      throw new Error('An account with this email already exists. Incorrect password to auto-login.');
-    }
-    const token = jwt.sign(
-      { user_id: existingUser.user_id, role: existingUser.role, email: existingUser.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-    const { password_hash, ...userWithoutPassword } = existingUser;
-    return res.status(200).json({ 
-      token, 
-      user: userWithoutPassword, 
-      message: 'You have already signed up before. We logged you in automatically!' 
-    });
+    res.status(409);
+    throw new Error('An account with this email already exists.');
   }
 
   const passwordHash = await bcrypt.hash(password, 10);

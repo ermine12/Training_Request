@@ -201,6 +201,11 @@ export default function Home() {
           </div>
       </div>
 
+      {/* Navigation wrapper */}
+      <div className="navbar-wrapper" style={{ position: 'relative', zIndex: 10 }}>
+        <PublicNav />
+      </div>
+
       {/* Hero Section */}
       <section className="hero" style={{ position: 'relative' }}>
           {/* Crossfading background images */}
@@ -212,7 +217,7 @@ export default function Home() {
               aria-hidden="true"
               style={{
                 position: 'absolute', inset: 0, width: '100%', height: '100%',
-                objectFit: 'cover', objectPosition: 'center',
+                objectFit: 'cover', objectPosition: 'top center',
                 opacity: idx === currentBgIndex ? 1 : 0,
                 transition: 'opacity 1.2s ease-in-out',
                 zIndex: 0
@@ -221,11 +226,6 @@ export default function Home() {
           ))}
           {/* Dark overlay — neutral black so photos show true colors */}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.55) 100%)', zIndex: 1 }} />
-
-          {/* Navigation wrapper */}
-          <div className="navbar-wrapper" style={{ position: 'relative', zIndex: 10 }}>
-            <PublicNav />
-          </div>
 
           <div className="hero-content" style={{ position: 'relative', zIndex: 10 }}>
               <div className="hero-tagline" style={{ textShadow: '0 2px 4px rgba(0,0,0,0.8)', backgroundColor: 'rgba(0,0,0,0.4)', padding: '6px 16px', borderRadius: '4px', width: 'fit-content' }}>Space Science &amp; Geospatial Institute</div>

@@ -22,28 +22,24 @@ export const handleFetch = async (endpoint, options = {}) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  try {
-    const res = await fetch(`${NEXT_PUBLIC_API_URL}${endpoint}`, {
-      cache: 'no-store',
-      ...options,
-      headers
-    });
+  const res = await fetch(`${NEXT_PUBLIC_API_URL}${endpoint}`, {
+    cache: 'no-store',
+    ...options,
+    headers
+  });
 
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      const message = errorData.error || 'An unexpected error occurred. Please check your credentials or network.';
-      // If account was deactivated, force logout immediately
-      if (res.status === 403 && message.toLowerCase().includes('deactivated')) {
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('token');
-          window.location.href = '/login?reason=deactivated';
-        }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    const message = errorData.error || 'An unexpected error occurred. Please check your credentials or network.';
+    // If account was deactivated, force logout immediately
+    if (res.status === 403 && message.toLowerCase().includes('deactivated')) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token');
+        window.location.href = '/login?reason=deactivated';
       }
-      throw new Error(message);
     }
-
-    return await res.json();
-  } catch (error) {
-    throw error;
+    throw new Error(message);
   }
+
+  return await res.json();
 };

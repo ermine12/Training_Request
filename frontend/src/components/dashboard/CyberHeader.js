@@ -9,7 +9,6 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [loadingNotifs, setLoadingNotifs] = useState(false);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 

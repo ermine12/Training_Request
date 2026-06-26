@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import PublicNav from '@/components/public/PublicNav';
-import ChatHub from '@/components/dashboard/ChatHub';
+import DiscussionHub from '@/components/dashboard/DiscussionHub';
+import DownloadAttachment from '@/components/dashboard/DownloadAttachment';
 import { handleFetch } from '@/lib/api';
 
 export default function RequestDetailPage() {
@@ -121,8 +122,13 @@ export default function RequestDetailPage() {
     if (req.rejection_reason) return -1;
     if (currentApproval?.status === 'rejected') return -1;
 
-    // Fully approved: PM final approval step is marked approved
-    if (currentApproval?.step === 'program_manager_final_approval' && currentApproval?.status === 'approved') return 5;
+    // PM has granted final clearance AND client already accepted → stage 5
+    if (currentApproval?.step === 'program_manager_final_approval' && currentApproval?.status === 'approved') {
+      // If client confirmed, show the completed stage
+      if (req.agreement_documents?.client_confirmed) return 5;
+      // If PM approved but client hasn't decided yet → keep at stage 4 so they see the accept/reject UI
+      return 4;
+    }
 
     if (!currentApproval) return 1;
 
@@ -231,181 +237,205 @@ export default function RequestDetailPage() {
           </div>
         ) : request && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            
-            {/* Left Col: Timeline — light luxury panel */}
-            <div className="md:col-span-1">
-              <div className="bg-[#FDFCFB] border border-[#EBE6DD] p-8 sticky top-8 shadow-sm">
-                <h2 className="font-serif text-xl font-semibold mb-8 border-b border-[#EBE6DD] pb-4 text-[#0A1930]">Application Status</h2>
-                
-                <div className="relative">
-                  {/* Connecting Line */}
-                  <div className="absolute left-5 top-5 bottom-12 w-[2px] bg-gray-200 -ml-[1px]" />
-                  {/* Active Line Fill */}
-                  {currentIndex > 0 && currentIndex !== -1 && (
-                    <div 
-                      className="absolute left-5 top-5 w-[2px] bg-[#C9822B] -ml-[1px] transition-all duration-1000"
-                      style={{ height: `${(currentIndex - 1) * 25}%` }} 
-                    />
-                  )}
-
-                  <Step 
-                    number="1" 
-                    title="Submitted" 
-                    desc="Application received and pending initial review."
-                    isActive={currentIndex === 1}
-                    isPast={currentIndex > 1}
-                    isDeclined={currentIndex === -1}
-                  />
-                  <Step 
-                    number="2" 
-                    title="Staff Assigned" 
-                    desc="Staff is assigned for negotiation and resource allocation."
-                    isActive={currentIndex === 2}
-                    isPast={currentIndex > 2}
-                  />
-
-                  {/* Dynamic Milestones shown when in negotiation or later */}
-                  {currentIndex >= 3 && milestones.length > 0 && (
-                    <div className="ml-10 border-l-[2px] border-dashed border-gray-200 pl-8 pb-8 pt-4 space-y-6 mt-4 relative">
-                       {milestones.map((m) => (
-                          <div key={m.milestone_id} className="relative">
-                             <div className={`absolute -left-[41px] top-1 w-4 h-4 rounded-full border-2 ${m.status === 'agreed' ? 'bg-[#C9822B] border-[#C9822B]' : 'bg-[#FDFCFB] border-gray-300'}`} />
-                             <p className={`text-sm font-bold ${m.status === 'agreed' ? 'text-gray-900' : 'text-gray-400'}`}>{m.title}</p>
-                             <p className="text-xs text-[#C9822B] uppercase tracking-widest mt-1 opacity-80">{m.status === 'agreed' ? 'Agreed' : 'Pending Review'}</p>
-                          </div>
-                       ))}
-                    </div>
-                  )}
-
-                  {currentIndex < 3 && (
-                    <Step 
-                      number="3" 
-                      title="Negotiation" 
-                      desc="Coordinating curriculum, dates, and final costs."
-                      isActive={currentIndex === 3}
-                      isPast={currentIndex > 3}
-                    />
-                  )}
-
-                  <Step 
-                    number="4" 
-                    title="Proposed Agreement" 
-                    desc="Agreement proposed and pending response."
-                    isActive={currentIndex === 4}
-                    isPast={currentIndex > 4}
-                  />
-                  <Step 
-                    number="5" 
-                    title="Scheduled" 
-                    desc="Everything finalized. See you at the institute!"
-                    isActive={currentIndex === 5}
-                    isPast={currentIndex > 5}
-                  />
-                </div>
-              </div>
-            </div>
+            {/* Left Col: Timeline has been removed per user request */}
 
             {/* Right Col: Details */}
-            <div className="md:col-span-2 space-y-8">
+            <div className="md:col-span-3 space-y-8">
               
-              {currentIndex === -1 && (
-                <div className="bg-red-50 border border-red-200 p-8 shadow-sm">
-                  <h3 className="font-bold text-red-600 mb-2 font-sans">Application Declined</h3>
-                  <p className="text-red-500 text-[14px] font-sans">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
-                  {request.rejection_reason && (
-                    <div className="mt-4 bg-white/50 border border-red-100 p-4 rounded">
-                      <p className="text-[10px] font-bold text-red-800 uppercase tracking-widest mb-1 font-sans">Reason for Rejection</p>
-                      <p className="text-red-700 text-[14px] font-sans">{request.rejection_reason}</p>
-                    </div>
-                  )}
-                </div>
-              )}
+              {currentIndex === -1 && (() => {
+                // Determine WHO rejected: if agreement status is 'rejected', client rejected the proposal
+                const clientRejected = agreement?.status === 'rejected';
+                return clientRejected ? (
+                  <div className="bg-red-50 border border-red-200 p-8 shadow-sm">
+                    <h3 className="font-bold text-red-700 mb-2 font-sans text-lg">You Rejected the Final Proposal</h3>
+                    <p className="text-red-600 text-[14px] font-sans mb-4">You rejected the final proposal submitted for this training request. The request has been closed.</p>
+                    {request.rejection_reason && (
+                      <div className="bg-white border border-red-100 p-4 rounded">
+                        <p className="text-[10px] font-bold text-red-800 uppercase tracking-widest mb-1 font-sans">Your Reason for Rejection</p>
+                        <p className="text-red-700 text-[14px] font-sans">{request.rejection_reason}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bg-red-50 border border-red-200 p-8 shadow-sm">
+                    <h3 className="font-bold text-red-600 mb-2 font-sans">Application Declined</h3>
+                    <p className="text-red-500 text-[14px] font-sans">Unfortunately, we cannot accommodate this request at this time. An administrator will contact you with more details.</p>
+                    {request.rejection_reason && (
+                      <div className="mt-4 bg-white/50 border border-red-100 p-4 rounded">
+                        <p className="text-[10px] font-bold text-red-800 uppercase tracking-widest mb-1 font-sans">Reason for Rejection</p>
+                        <p className="text-red-700 text-[14px] font-sans">{request.rejection_reason}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {currentIndex === 4 && (
                 <div className="bg-white border border-gray-100 shadow-sm p-8">
                   <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Agreement Status</h2>
                   
                   {agreement?.client_confirmed ? (
-                    <div className="bg-orange-50 border border-orange-100 p-6 flex items-start gap-4">
-                      <div className="w-8 h-8 rounded-full bg-[#C9822B] flex items-center justify-center shrink-0 mt-1">
-                        <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-gray-900 text-lg mb-1 font-sans">You have signed the agreement</h3>
-                        <p className="text-gray-600 text-[14px] leading-relaxed font-sans">We are now waiting for the assigned staff to countersign. Once both parties have signed, it will be forwarded for Final Clearance.</p>
+                    <div className="space-y-6">
+                      <div className="bg-orange-50 border border-orange-100 p-6 flex items-start gap-4">
+                        <div className="w-8 h-8 rounded-full bg-[#C9822B] flex items-center justify-center shrink-0 mt-1">
+                          <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-gray-900 text-lg mb-1 font-sans">Proposal Accepted</h3>
+                          <p className="text-gray-600 text-[14px] leading-relaxed font-sans">You have accepted the final proposal. The program is now active and the institute will contact you shortly.</p>
+                        </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="bg-green-50 border border-green-200 p-6 flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                        <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  ) : agreement?.status === 'rejected' ? (
+                    <div className="bg-red-50 border border-red-200 p-6 flex items-start gap-4">
+                      <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center shrink-0 mt-1">
+                        <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
                         </svg>
                       </div>
                       <div>
-                        <h3 className="font-bold text-green-800 text-lg mb-2 font-sans">Proposed Agreement</h3>
-                        <p className="text-green-700 text-[14px] mb-5 leading-relaxed font-sans">Did you agree to the proposed terms? Please confirm to proceed to the final step.</p>
+                        <h3 className="font-bold text-red-800 text-lg mb-1 font-sans">Proposal Rejected</h3>
+                        <p className="text-red-600 text-[14px] leading-relaxed font-sans">You have rejected the final proposal. The request has been terminated.</p>
+                      </div>
+                    </div>
+                  ) : agreement?.program_manager_approved ? (
+                    /* PM/Director have approved — client can now accept or reject */
+                    <div className="space-y-6">
+                      <div className="bg-blue-50 border border-blue-200 p-6 flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                          <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-blue-800 text-lg mb-2 font-sans">Final Proposal Ready for Your Review</h3>
+                          <p className="text-blue-700 text-[14px] mb-4 leading-relaxed font-sans">
+                            The staff has prepared a final proposal document and it has been approved by the Program Manager. Please review the attached document below and make your final decision.
+                          </p>
+                          
+                          {/* Show the staff's final document */}
+                          {agreement.final_document_path && (
+                            <div className="mb-4 p-4 bg-white border border-blue-100 rounded">
+                              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-[1px] mb-2 font-sans">Staff&apos;s Final Proposal Document</p>
+                              <DownloadAttachment 
+                                requestId={id} 
+                                attachmentPath={agreement.final_document_path} 
+                                label="View Final Proposal Document"
+                                apiEndpoint={`/agreements/${id}/download`}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="flex gap-4">
                         <button 
                           onClick={async (e) => {
+                            let reason = '';
+                            while (!reason) {
+                              const input = window.prompt('Are you sure you want to reject this proposal? This action cannot be undone.\n\nPlease provide a mandatory reason for rejection:');
+                              if (input === null) return; // User cancelled
+                              reason = input.trim();
+                              if (!reason) alert('A rejection reason is required.');
+                            }
+
                             e.target.disabled = true;
-                            e.target.innerText = 'Confirming...';
+                            e.target.innerText = 'Rejecting...';
                             try {
-                              await handleFetch(`/agreements/${id}/sign`, { method: 'POST' });
-                              const agrData = await handleFetch(`/agreements/${id}`);
-                              if (agrData.agreement) setAgreement(agrData.agreement);
+                              await handleFetch(`/requests/${id}/client-final-decision`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ action: 'reject', reason })
+                              });
+                              alert('Proposal rejected. The request has been terminated.');
+                              window.location.reload();
                             } catch (err) {
                               alert(`Error: ${err.message}`);
                               e.target.disabled = false;
-                              e.target.innerText = 'Confirm Agreement';
+                              e.target.innerText = 'Reject Proposal';
                             }
                           }}
-                          className="bg-green-600 text-white px-8 py-3 text-xs font-bold uppercase tracking-wider hover:bg-green-500 transition-colors shadow-sm disabled:opacity-50 font-sans"
+                          className="flex-1 bg-white border-2 border-red-400 text-red-600 px-8 py-3.5 text-xs font-bold uppercase tracking-wider hover:bg-red-50 transition-colors shadow-sm font-sans"
                         >
-                          Confirm Agreement
+                          Reject Proposal
+                        </button>
+                        <button 
+                          onClick={async (e) => {
+                            if (!confirm('Are you sure you want to accept this proposal? The program will be finalized.')) return;
+                            e.target.disabled = true;
+                            e.target.innerText = 'Accepting...';
+                            try {
+                              await handleFetch(`/requests/${id}/client-final-decision`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ action: 'accept' })
+                              });
+                              alert('Proposal accepted! The program is now active.');
+                              window.location.reload();
+                            } catch (err) {
+                              alert(`Error: ${err.message}`);
+                              e.target.disabled = false;
+                              e.target.innerText = 'Accept Proposal';
+                            }
+                          }}
+                          className="flex-1 bg-green-600 text-white px-8 py-3.5 text-xs font-bold uppercase tracking-wider hover:bg-green-500 transition-colors shadow-sm font-sans"
+                        >
+                          Accept Proposal
                         </button>
                       </div>
+                    </div>
+                  ) : (
+                    /* PM hasn't approved yet — show nothing to the client */
+                    <div className="bg-white p-4 text-center text-gray-400 text-[13px] font-sans">
+                      Your request is being processed. You will be notified once the final proposal is ready for your review.
                     </div>
                   )}
                 </div>
               )}
 
               {currentIndex === 5 && (
-                <div className="bg-[#C9822B] border border-[#C9822B] p-8 flex items-start gap-4 shadow-sm">
-                  <div className="text-3xl shrink-0">🎉</div>
-                  <div>
-                    <h3 className="font-bold text-white text-xl mb-2 font-sans">Training Program Confirmed!</h3>
-                    <p className="text-white/90 text-[14px] mb-1 font-sans">Your training request has received <span className="text-white font-bold">final clearance</span> and is now scheduled.</p>
-                    <p className="text-white/90 text-[14px] font-sans">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
-                    {request.proposed_training_date && (
-                      <div className="mt-4 bg-white/10 border border-white/20 px-5 py-3 inline-block">
-                        <p className="text-[10px] font-bold text-white/70 uppercase tracking-[2px] mb-1 font-sans">Scheduled Date</p>
-                        <p className="text-white font-bold text-lg font-sans">{formatLocalDate(request.proposed_training_date)}</p>
-                      </div>
-                    )}
+                <div className="space-y-6">
+                  <div className="bg-[#C9822B] border border-[#C9822B] p-8 flex items-start gap-4 shadow-sm">
+                    <div className="text-3xl shrink-0">🎉</div>
+                    <div>
+                      <h3 className="font-bold text-white text-xl mb-2 font-sans">Training Program Confirmed!</h3>
+                      <p className="text-white/90 text-[14px] mb-1 font-sans">Your training request has received <span className="text-white font-bold">final clearance</span> and is now scheduled.</p>
+                      <p className="text-white/90 text-[14px] font-sans">The institute will contact you shortly to confirm the exact schedule and location. Thank you for choosing our training programs.</p>
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {/* Chat Hub */}
-              {request?.staff_id && currentUserId && currentIndex !== -1 && currentIndex < 5 && (
-                <div className="bg-white border border-gray-100 shadow-sm p-8 mt-6">
-                  <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">Negotiation Channel</h2>
-                  
-                  {meetingScheduled && meetingInfo && (
-                    <div className="mb-6 bg-amber-50 border border-amber-200 p-5 rounded flex items-start gap-3">
-                      <span className="text-xl shrink-0">📅</span>
-                      <div>
-                        <div className="font-bold text-gray-900 text-[14px] mb-1">Meeting Scheduled</div>
-                        <div className="text-gray-700 text-xs leading-relaxed">{meetingInfo.message}</div>
+                  {/* Display Meeting Schedules / Messages from Director/PM */}
+                  {request.notifications && request.notifications.length > 0 && (
+                    <div className="border border-gray-100 bg-white shadow-sm p-8 mt-6">
+                      <h3 className="font-serif text-xl font-bold mb-4 text-[#0A1930]">Messages & Schedules</h3>
+                      <div className="space-y-4">
+                        {request.notifications.map((notif, idx) => (
+                          <div key={idx} className="bg-blue-50 border border-blue-100 p-5 rounded-md flex items-start gap-3">
+                            <div className="text-xl shrink-0 mt-1">
+                              {notif.title.includes('Meeting') ? '📅' : '💬'}
+                            </div>
+                            <div>
+                              <div className="text-[12px] font-bold text-blue-800 uppercase tracking-wider mb-1">{notif.title}</div>
+                              <div className="text-[14px] text-blue-900 leading-relaxed font-sans whitespace-pre-wrap">{notif.message}</div>
+                              <div className="text-[11px] text-blue-500 mt-2">{new Date(notif.created_at).toLocaleString()}</div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
+                </div>
+              )}
 
-                  <p className="text-[14px] text-gray-500 mb-6 font-sans">Communicate directly with your assigned staff member to finalize details.</p>
-                  <div className="h-[500px] border border-gray-200 overflow-hidden">
-                    <ChatHub requestId={id} currentUserId={currentUserId} />
+              {/* Discussion Hub for Client File Uploads */}
+              {request?.staff_id && currentUserId && (
+                <div className="bg-white border border-gray-100 shadow-sm p-8 mt-6">
+                  <h2 className="font-serif text-2xl font-bold mb-6 border-b border-gray-100 pb-4 text-[#0A1930]">File Uploads & Staff Messages</h2>
+                  <p className="text-[14px] text-gray-500 mb-6 font-sans">You can upload and view all requested files here. These files are preserved permanently for your records.</p>
+                  <div className="h-[400px] border border-gray-200 overflow-hidden">
+                    <DiscussionHub requestId={id} currentUserId={currentUserId} userRole="client" />
                   </div>
                 </div>
               )}
@@ -425,6 +455,14 @@ export default function RequestDetailPage() {
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Duration</p>
                     <p className="text-[15px] font-medium text-gray-800 font-sans">{request.training_duration}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Training Place</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.training_place || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Tea Break</p>
+                    <p className="text-[15px] font-medium text-gray-800 font-sans">{request.tea_break ? (request.tea_break === 'SSIG' ? 'Provided by SSIG' : 'Managed by Your Team') : 'Not specified'}</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Trainees</p>
@@ -457,18 +495,12 @@ export default function RequestDetailPage() {
                   </div>
                   {request.attachment_path && (
                     <div>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Attached Proposal</p>
-                      <a 
-                        href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'}/requests/${request.req_id}/download?token=${typeof window !== 'undefined' ? localStorage.getItem('token') : ''}`} 
-                        target="_blank" 
-                        rel="noreferrer" 
-                        className="inline-flex items-center gap-2 text-[14px] text-[#C9822B] hover:text-[#B07020] font-medium font-sans"
-                      >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                        </svg>
-                        View Document
-                      </a>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2 font-sans">Attached Original Proposal</p>
+                      <DownloadAttachment 
+                        requestId={request.req_id} 
+                        attachmentPath={request.attachment_path} 
+                        label=""
+                      />
                     </div>
                   )}
                 </div>

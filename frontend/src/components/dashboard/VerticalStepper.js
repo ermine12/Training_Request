@@ -133,7 +133,8 @@ export default function VerticalStepper({ request, currentApproval, milestones =
         {currentIndex < 3 && (
           <Step 
             number="3" 
-            title="Negotiation" 
+            // title="Negotiation" // [OLD]
+            title="Discussion"
             desc="Coordinating curriculum, dates, and final costs."
             isActive={currentIndex === 3}
             isPast={currentIndex > 3}

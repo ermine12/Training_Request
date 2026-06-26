@@ -36,7 +36,8 @@ export default function AnalyticsDashboard({ user }) {
   const cards = [
     { label: 'Total Requests', value: metrics.total, color: 'var(--color-gold)', bg: 'var(--color-gold)' },
     { label: 'Pending Review', value: metrics.pending, color: '#3B82F6', bg: 'rgba(59,130,246,0.08)' },
-    { label: 'In Negotiation', value: metrics.negotiation, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)' },
+    // { label: 'In Negotiation', value: metrics.negotiation, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)' }, // [OLD]
+    { label: 'In Discussion', value: metrics.negotiation, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)' },
     { label: 'Completed', value: metrics.completed, color: '#22C55E', bg: 'rgba(34,197,94,0.08)' },
     { label: 'Declined', value: metrics.declined, color: '#EF4444', bg: 'rgba(239,68,68,0.08)' },
   ];

@@ -13,7 +13,8 @@ const futureDateRefinement = (date) => {
 // Schema for a new training request (client side submission)
 // ---------------------------------------------------------------------
 const createRequestSchema = z.object({
-  organization_name: z.string().min(1, "Organization name is required"),
+  // organization_name: z.string().min(1, "Organization name is required"), // [OLD - now optional for private individuals]
+  organization_name: z.string().optional(),
   training_goal: z.string().min(1, "Training goal is required"),
   training_field: z.string().min(1, "Training field is required"),
   training_duration: z.string().min(1, "Training duration is required"),
@@ -29,7 +30,12 @@ const createRequestSchema = z.object({
     .refine(futureDateRefinement, { message: "Proposed end date must be at least 7 days in the future" }),
   proposed_end_time: z.string().optional(),
   predefined_program_id: z.string().uuid().optional(),
-  attachment_path: z.string().optional()
+  attachment_path: z.string().optional(),
+  // Training place: SSIG office, Addis Ababa, Adama, or a custom location
+  // training_place: z.string().optional(), // [OLD - now required]
+  training_place: z.string().min(1, "Training place is required"),
+  // Tea break responsibility: who provides the tea break
+  tea_break: z.enum(['SSIG', 'Them'], { errorMap: () => ({ message: "Tea break must be either 'SSIG' or 'Them'" }) }).optional(),
 }).refine((data) => {
   if (data.proposed_training_date && data.proposed_end_date) {
     if (data.proposed_end_date < data.proposed_training_date) return false;

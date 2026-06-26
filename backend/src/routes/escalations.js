@@ -30,40 +30,74 @@ router.get('/pending', authenticateToken, requireRoles(['program_manager', 'dire
   res.json({ escalations });
 }));
 
-// POST /api/escalations/:requestId/initiate - Staff initiates a rejection
-router.post('/:requestId/initiate', authenticateToken, requireRoles(['staff', 'admin']), asyncHandler(async (req, res) => {
+// -----------------------------------------------------------------------
+// [OLD WORKFLOW - COMMENTED OUT] Staff used to escalate rejection to PM first.
+// The PM could then escalate to Director, who would make the final call.
+// This flow is now replaced by: Staff rejects directly → client is notified.
+// -----------------------------------------------------------------------
+// router.post('/:requestId/initiate', authenticateToken, requireRoles(['staff', 'admin']), asyncHandler(async (req, res) => {
+//   const { requestId } = req.params;
+//   const { reason } = req.body;
+//   const userId = req.user.user_id;
+//   if (!reason) return res.status(400).json({ error: "Rejection reason/comment is required." });
+//   const escalation = await prisma.escalations.create({
+//     data: { request_id: requestId, initiated_by: userId, reason, status: 'pending_pm' }
+//   });
+//   const request = await prisma.training_requests.findUnique({ where: { req_id: requestId } });
+//   if (request.program_manager_id) {
+//     await prisma.notifications.create({
+//       data: { user_id: request.program_manager_id, request_id: requestId,
+//         title: 'Rejection Escalation', message: `Staff has initiated a rejection for request #${requestId}. Please review.` }
+//     });
+//   }
+//   res.status(201).json({ message: "Escalated to Program Manager successfully", escalation });
+// }));
+// -----------------------------------------------------------------------
+
+// POST /api/escalations/:requestId/direct-reject
+// NEW: Staff can reject a request directly. No PM or Director approval needed.
+// The client is notified immediately with the rejection reason.
+router.post('/:requestId/direct-reject', authenticateToken, requireRoles(['staff', 'admin']), asyncHandler(async (req, res) => {
   const { requestId } = req.params;
   const { reason } = req.body;
-  const userId = req.user.user_id;
 
-  if (!reason) {
-    return res.status(400).json({ error: "Rejection reason/comment is required." });
+  if (!reason || !reason.trim()) {
+    return res.status(400).json({ error: "A rejection reason is required." });
   }
-
-  const escalation = await prisma.escalations.create({
-    data: {
-      request_id: requestId,
-      initiated_by: userId,
-      reason,
-      status: 'pending_pm'
-    }
-  });
 
   const request = await prisma.training_requests.findUnique({ where: { req_id: requestId } });
+  if (!request) return res.status(404).json({ error: "Request not found." });
 
-  // Notify PM
-  if (request.program_manager_id) {
-    await prisma.notifications.create({
+  await prisma.$transaction(async (tx) => {
+    // 1. Save rejection reason on the request and mark decision time
+    await tx.training_requests.update({
+      where: { req_id: requestId },
+      data: { rejection_reason: reason.trim(), decision_submitted_at: new Date() }
+    });
+
+    // 2. Mark the active approval step as rejected
+    const activeStep = await tx.request_approvals.findFirst({
+      where: { request_id: requestId, status: 'pending' }
+    });
+    if (activeStep) {
+      await tx.request_approvals.update({
+        where: { approval_id: activeStep.approval_id },
+        data: { status: 'rejected', approved_at: new Date(), comments: reason.trim() }
+      });
+    }
+
+    // 3. Notify the client immediately
+    await tx.notifications.create({
       data: {
-        user_id: request.program_manager_id,
+        user_id: request.client_id,
         request_id: requestId,
-        title: 'Rejection Escalation',
-        message: `Staff has initiated a rejection for request #${requestId}. Please review.`
+        title: 'Training Request Declined',
+        message: `Your training request has been declined by the assigned staff. Reason: ${reason.trim()}`
       }
     });
-  }
+  });
 
-  res.status(201).json({ message: "Escalated to Program Manager successfully", escalation });
+  res.json({ message: "Request rejected and client notified." });
 }));
 
 // POST /api/escalations/:escalationId/pm-review

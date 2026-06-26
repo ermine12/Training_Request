@@ -101,9 +101,38 @@ router.post('/:requestId', authenticateToken, verifyChatAccess, uploadChat.singl
       users: {
         select: { first_name: true, last_name: true, role: true }
       },
-      message_attachments: true
+      message_attachments: true,
+      training_requests: {
+        select: { client_id: true, staff_id: true }
+      }
     }
   });
+
+  // Notifications logic
+  const requestInfo = completeMessage.training_requests;
+  if (requestInfo) {
+    if (req.user.role === 'staff' && requestInfo.client_id) {
+      // Notify client
+      await prisma.notifications.create({
+        data: {
+          user_id: requestInfo.client_id,
+          request_id: requestId,
+          title: "New Message from Staff",
+          message: "A staff member has sent you a message or a document in the discussion hub."
+        }
+      });
+    } else if (req.user.role === 'client' && requestInfo.staff_id) {
+      // Notify staff
+      await prisma.notifications.create({
+        data: {
+          user_id: requestInfo.staff_id,
+          request_id: requestId,
+          title: "New File from Client",
+          message: "The client has uploaded a file in response to your message."
+        }
+      });
+    }
+  }
 
   res.status(201).json({ message: completeMessage });
 }));
@@ -151,7 +180,19 @@ router.get('/attachments/:attachmentId', authenticateToken, asyncHandler(async (
     return res.status(404).json({ error: 'File not found on server' });
   }
 
-  res.download(absolutePath, attachment.file_name);
+  if (req.query.download === '1') {
+    res.download(absolutePath, attachment.file_name);
+  } else {
+    const contentType = attachment.mime_type || 'application/pdf';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${attachment.file_name}"`);
+    res.sendFile(absolutePath, {
+      headers: {
+        'Content-Type': contentType,
+        'Content-Disposition': `inline; filename="${attachment.file_name}"`
+      }
+    });
+  }
 }));
 
 module.exports = router;

@@ -28,6 +28,9 @@ export default function RequestsView({ user }) {
     training_goal: '',
     expected_information: '',
     proposed_training_date: '',
+    training_place: '',
+    training_place_other: '',
+    tea_break: '',
     attachment: null
   });
 
@@ -62,9 +65,19 @@ export default function RequestsView({ user }) {
     setError(null);
 
     const payload = new FormData();
-    Object.keys(formData).forEach(key => {
-      if (formData[key] !== null && formData[key] !== '') {
-        payload.append(key, formData[key]);
+
+    // Resolve training_place: if "Other", use the custom text
+    const resolvedFormData = {
+      ...formData,
+      training_place: formData.training_place === 'Other'
+        ? (formData.training_place_other || 'Other')
+        : formData.training_place,
+    };
+
+    Object.keys(resolvedFormData).forEach(key => {
+      if (key === 'training_place_other') return;
+      if (resolvedFormData[key] !== null && resolvedFormData[key] !== '') {
+        payload.append(key, resolvedFormData[key]);
       }
     });
 
@@ -77,7 +90,8 @@ export default function RequestsView({ user }) {
       setShowModal(false);
       setFormData({
         organization_name: '', ceo_name: '', training_field: '', training_duration: '',
-        trainee_count: '', training_goal: '', expected_information: '', proposed_training_date: '', attachment: null
+        trainee_count: '', training_goal: '', expected_information: '',
+        proposed_training_date: '', training_place: '', training_place_other: '', tea_break: '', attachment: null
       });
       fetchRequests(); // Refresh list
       
@@ -241,8 +255,63 @@ export default function RequestsView({ user }) {
                     <input type="date" name="proposed_training_date" value={formData.proposed_training_date} onChange={handleInputChange} className="glass-input" style={{ colorScheme: 'dark' }} />
                   </div>
                   <div className="space-y-1.5">
+                    <label className="text-[12px] font-bold text-white/60 uppercase tracking-wider">Training Place</label>
+                    <select
+                      required
+                      name="training_place"
+                      value={formData.training_place}
+                      onChange={handleInputChange}
+                      className="glass-input"
+                    >
+                      <option value="">— Select location —</option>
+                      <option value="SSIG office">SSIG Office</option>
+                      <option value="Addis Ababa">Addis Ababa</option>
+                      <option value="Adama">Adama</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    {formData.training_place === 'Other' && (
+                      <input
+                        name="training_place_other"
+                        value={formData.training_place_other}
+                        onChange={handleInputChange}
+                        type="text"
+                        className="glass-input mt-2"
+                        placeholder="Specify location"
+                        required
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-bold text-white/60 uppercase tracking-wider">Tea Break Responsibility</label>
+                    <div className="flex gap-6 py-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="tea_break"
+                          value="SSIG"
+                          checked={formData.tea_break === 'SSIG'}
+                          onChange={handleInputChange}
+                          className="w-4 h-4 accent-[#e8724a]"
+                          required
+                        />
+                        <span className="text-sm text-white/80">Provided by SSIG</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="tea_break"
+                          value="Them"
+                          checked={formData.tea_break === 'Them'}
+                          onChange={handleInputChange}
+                          className="w-4 h-4 accent-[#e8724a]"
+                        />
+                        <span className="text-sm text-white/80">Managed by Your Team</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
                     <label className="text-[12px] font-bold text-white/60 uppercase tracking-wider">Training Proposal (PDF/DOCX)</label>
-                    <input type="file" name="attachment" accept=".pdf,.doc,.docx" onChange={handleInputChange} className="glass-input file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-bold file:bg-[#e8724a] file:text-white hover:file:bg-[#d8623a]" />
+                    <input type="file" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={handleInputChange} className="glass-input file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-bold file:bg-[#e8724a] file:text-white hover:file:bg-[#d8623a]" />
                   </div>
                 </div>
 

@@ -103,7 +103,8 @@ model training_requests {
   staff_id                                          String?              @db.Uuid
   director_id                                       String?              @db.Uuid
   program_manager_id                                String?              @db.Uuid
-  organization_name                                 String               @db.VarChar(255)
+  // organization_name                                 String               @db.VarChar(255) // [OLD - now optional for private individuals]
+  organization_name                                 String?              @db.VarChar(255)
   training_goal                                     String
   training_field                                    String               @db.VarChar(255)
   training_duration                                 String               @db.VarChar(100)
@@ -115,6 +116,8 @@ model training_requests {
   proposed_end_time                                 String?              @db.VarChar(50)
   predefined_program_id                             String?              @db.Uuid
   attachment_path                                   String?
+  training_place                                    String               @db.VarChar(255)
+  tea_break                                         String?              @db.VarChar(10)
   rejection_reason                                  String?
   decision_submitted_at                             DateTime?            @db.Timestamp(6)
   created_at                                        DateTime?            @default(now()) @db.Timestamp(6)

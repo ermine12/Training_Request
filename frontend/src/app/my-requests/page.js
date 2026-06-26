@@ -70,7 +70,8 @@ function MyRequestsContent() {
     switch (status) {
       case 'pending': return <span className="bg-amber-100 text-amber-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Under Review</span>;
       case 'assigned': return <span className="bg-blue-100 text-blue-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Assigned to Staff</span>;
-      case 'negotiation': return <span className="bg-purple-100 text-purple-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">In Negotiation</span>;
+      // case 'negotiation': return <span className="bg-purple-100 text-purple-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">In Negotiation</span>; // [OLD]
+      case 'negotiation': return <span className="bg-purple-100 text-purple-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">In Discussion</span>;
       case 'approved': return <span className="bg-green-100 text-green-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Active / Approved</span>;
       case 'declined': return <span className="bg-red-100 text-red-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Declined</span>;
       default: return <span className="bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">{status}</span>;

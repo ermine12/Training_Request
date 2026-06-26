@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
-import ChatHub from './ChatHub';
+// import ChatHub from './ChatHub'; // [OLD - replaced by DiscussionHub]
 
 const STEPS = [
   'Request Submitted',
   'Director Approval',
-  'Staff Negotiation',
+  // 'Staff Negotiation', // [OLD - renamed to Discussion]
+  'Staff Discussion',
   'PM Final Review',
   'Program Successful'
 ];
+
+import DownloadAttachment from './DownloadAttachment';
+import DiscussionHub from './DiscussionHub';
 
 export default function JourneyView({ user }) {
   const [requests, setRequests] = useState([]);
@@ -17,17 +21,18 @@ export default function JourneyView({ user }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
 
+  const fetchRequests = async () => {
+    try {
+      const data = await handleFetch('/requests');
+      setRequests(data.requests || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchRequests = async () => {
-      try {
-        const data = await handleFetch('/requests');
-        setRequests(data.requests || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchRequests();
   }, []);
 
@@ -69,9 +74,10 @@ export default function JourneyView({ user }) {
   // Map backend steps to the 5 UI steps
   let activeStepIndex = 0; // Request Submitted (Default)
   let isRejected = false;
+  const agreementStatus = selectedReq?.agreement_documents;
 
   if (currentApproval) {
-    isRejected = currentApproval.status === 'rejected';
+    isRejected = currentApproval.status === 'rejected' || agreementStatus?.status === 'rejected';
 
     if (currentApproval.step === 'director_approval') {
       activeStepIndex = 1;
@@ -79,34 +85,38 @@ export default function JourneyView({ user }) {
       activeStepIndex = 2;
     } else if (currentApproval.step === 'program_manager_final_approval') {
       activeStepIndex = 3;
-      if (currentApproval.status === 'approved') {
+      if (currentApproval.status === 'approved' && agreementStatus?.client_confirmed) {
         activeStepIndex = 4;
       }
     }
   }
 
-  const handleSignAgreement = async () => {
+  const handleFinalDecision = async (actionType) => {
     setActionLoading(true);
     try {
-      await handleFetch(`/agreements/${selectedReq.req_id}/sign`, {
+      await handleFetch(`/requests/${selectedReq.req_id}/client-final-decision`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: actionType })
       });
-      // Refresh requests to get updated state
-      const data = await handleFetch('/requests');
-      setRequests(data.requests || []);
+      await fetchRequests();
+      if (actionType === 'accept') {
+        alert("Proposal accepted! The program is now active.");
+      } else {
+        alert("Proposal rejected. The request has been terminated.");
+      }
     } catch (err) {
-      alert(`Error signing agreement: ${err.message}`);
+      alert(`Error: ${err.message}`);
     } finally {
       setActionLoading(false);
     }
   };
 
-  const agreementStatus = selectedReq?.agreement_documents;
 
   return (
     <div className="flex w-full min-h-full">
-      {/* LEFT: COMPACT HIGH-PRECISION STEPPER */}
+      {/* LEFT: COMPACT HIGH-PRECISION STEPPER (Commented out per user request) */}
+      {/* 
       <section className="relative flex flex-col justify-center w-[320px] pb-10">
         <div className="absolute left-[160px] top-[10%] bottom-[10%] w-[1px] bg-white/5"></div>
 
@@ -120,7 +130,6 @@ export default function JourneyView({ user }) {
                 {stepLabel}
               </div>
               
-              {/* Tick */}
               {!isActive && (
                 <div className={`absolute left-[160px] h-[1px] -translate-x-1/2 z-10 transition-all duration-300 ${isPast ? 'w-[12px] bg-[#8E8E93]' : 'w-[12px] bg-[#444]'}`}></div>
               )}
@@ -129,7 +138,6 @@ export default function JourneyView({ user }) {
                 <div className="absolute left-[160px] h-[1px] w-[16px] bg-[#E9ED2B] -translate-x-1/2 z-10 shadow-[0_0_5px_rgba(233,237,43,0.5)]"></div>
               )}
 
-              {/* Glowing Indicator Group */}
               {isActive && (
                 <div className="absolute left-[160px] flex items-center z-20">
                   <svg className={`absolute left-[-35px] h-[120px] w-[60px] ${isRejected ? 'text-red-500' : 'text-[#E9ED2B]'}`} viewBox="0 0 60 120" fill="none">
@@ -152,7 +160,6 @@ export default function JourneyView({ user }) {
                 </div>
               )}
 
-              {/* Minor Ticks (Don't show after the last step) */}
               {idx < STEPS.length - 1 && (
                 <div className="absolute left-[160px] top-1/2 mt-[35px] h-[70px] flex flex-col justify-evenly">
                   {[1,2,3,4].map(i => (
@@ -164,6 +171,7 @@ export default function JourneyView({ user }) {
           );
         })}
       </section>
+      */}
 
       {/* RIGHT: THE CONTENT HUB */}
       <section className="flex-1 px-10 pb-20 flex flex-col justify-center gap-5">
@@ -256,49 +264,61 @@ export default function JourneyView({ user }) {
                 </>
               ) : (
                 <>
-                  <h2 className="text-white text-xl mb-3 font-extrabold">Negotiation Active</h2>
-                  <p className="text-[#8E8E93] text-sm leading-[1.6] max-w-[600px] mb-6">
-                    Staff has been assigned. Use this secure channel to negotiate the final terms of your training program.
-                  </p>
-                  <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
+                  <h2 className="text-white text-xl mb-3 font-extrabold">Discussion Active</h2>
+                  <div className="text-[#8E8E93] text-sm leading-[1.6] max-w-[600px] mb-6">
+                    <DiscussionHub requestId={selectedReq.req_id} currentUserId={user.user_id} userRole="client" />
+                  </div>
                 </>
               )}
             </div>
 
-            {/* DRAFT APPROVAL CARD */}
-            {activeStepIndex >= 2 && agreementStatus?.status === 'pending_signature' && (
+            {/* FINAL DECISION CARD */}
+            {activeStepIndex >= 2 && agreementStatus?.program_manager_approved && !isRejected && (
               <div className="workspace-card rounded-3xl p-8 mt-6">
                 <div className="flex justify-between items-center mb-5">
-                  <span className="text-[#E9ED2B] border border-[#E9ED2B] px-2.5 py-1 rounded-md text-[11px] font-extrabold tracking-[1px]">DRAFT REVIEW</span>
+                  <span className="text-[#E9ED2B] border border-[#E9ED2B] px-2.5 py-1 rounded-md text-[11px] font-extrabold tracking-[1px]">FINAL REVIEW</span>
                   <span className="text-[#8E8E93] text-[12px] font-extrabold tracking-[2px] uppercase">{selectedReq.training_field}</span>
                 </div>
                 <div className="h-[1px] w-full bg-gradient-to-r from-white/5 to-transparent mb-6"></div>
                 
-                <h2 className="text-white text-xl mb-3 font-extrabold">Final Agreement Proposed</h2>
+                <h2 className="text-white text-xl mb-3 font-extrabold">Final Proposal Ready</h2>
                 <p className="text-[#8E8E93] text-sm leading-[1.6] mb-6">
-                  Based on your negotiation, your assigned staff member has proposed the final terms. Please sign below to proceed to Final Clearance.
+                  The Program Manager has cleared the final proposal for your training program. Please review the document below and provide your final decision.
                 </p>
-                
-                <div className="flex justify-between items-center mt-5">
-                  <div className="flex gap-5">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-white bg-white/5 px-4 py-2 rounded-lg">
-                      Staff Signed: <span className={agreementStatus?.staff_confirmed ? 'text-green-400' : 'text-[#8E8E93]'}>{agreementStatus?.staff_confirmed ? '✓' : 'Pending'}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-white bg-white/5 px-4 py-2 rounded-lg">
-                      You Signed: <span className={agreementStatus?.client_confirmed ? 'text-green-400' : 'text-[#8E8E93]'}>{agreementStatus?.client_confirmed ? '✓' : 'Pending'}</span>
-                    </div>
+
+                {agreementStatus.final_document_path && (
+                  <div className="mb-6">
+                    <DownloadAttachment 
+                      requestId={selectedReq.req_id} 
+                      attachmentPath={agreementStatus.final_document_path} 
+                      label="View Final Proposal Document"
+                    />
                   </div>
-                  
-                  {!agreementStatus?.client_confirmed && (
+                )}
+                
+                {agreementStatus?.client_confirmed ? (
+                  <div className="mt-5 bg-green-500/10 border border-green-500/30 p-4 rounded-xl text-center">
+                    <div className="text-green-400 font-bold mb-1">✓ Proposal Accepted</div>
+                    <div className="text-sm text-green-400/80">You have accepted the final proposal. The program is now active.</div>
+                  </div>
+                ) : (
+                  <div className="flex gap-4 mt-5">
                     <button 
-                      onClick={handleSignAgreement}
+                      onClick={() => handleFinalDecision('reject')}
                       disabled={actionLoading}
-                      className="bg-[#E9ED2B] text-black px-8 py-[14px] rounded-full font-extrabold text-sm uppercase transition-all duration-300 hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] opacity-90 hover:opacity-100 disabled:opacity-50"
+                      className="bg-transparent border border-red-500/50 text-red-500 px-8 py-[14px] rounded-full font-extrabold text-sm uppercase transition-all duration-300 hover:bg-red-500/10 opacity-90 hover:opacity-100 disabled:opacity-50 flex-1"
                     >
-                      {actionLoading ? 'Processing...' : 'Sign Agreement'}
+                      {actionLoading ? '...' : 'Reject'}
                     </button>
-                  )}
-                </div>
+                    <button 
+                      onClick={() => handleFinalDecision('accept')}
+                      disabled={actionLoading}
+                      className="bg-[#E9ED2B] text-black px-8 py-[14px] rounded-full font-extrabold text-sm uppercase transition-all duration-300 hover:shadow-[0_0_15px_rgba(233,237,43,0.3)] opacity-90 hover:opacity-100 disabled:opacity-50 flex-1"
+                    >
+                      {actionLoading ? 'Processing...' : 'Accept Proposal'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </>

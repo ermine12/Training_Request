@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
-import ChatHub from './ChatHub';
+// import ChatHub from './ChatHub'; // [OLD - replaced by DiscussionHub]
+import DiscussionHub from './DiscussionHub';
 import VerticalStepper from './VerticalStepper';
 import DownloadAttachment from './DownloadAttachment';
 
-export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
+export default function StaffWorkspace({ user, initialActiveTab = 'staff_active' }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -18,8 +19,12 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   const [showRejectionModal, setShowRejectionModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   
-  // Message for PM
-  const [staffMessage, setStaffMessage] = useState("");
+  const [activeTab, setActiveTab] = useState(initialActiveTab); // staff_active, staff_submit, staff_history
+  const [staffMessage, setStaffMessage] = useState('');
+  const [finalDocument, setFinalDocument] = useState(null);
+  
+  // Local state for toggling the upload form inside the active tab
+  const [isPreparingProposal, setIsPreparingProposal] = useState(false);
 
   const fetchWorkspaceData = async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -36,12 +41,20 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
         if (activeTab === 'staff_active') {
           // In negotiation, no draft proposed yet
           return isNegotiating && !hasAgreement;
-        } else if (activeTab === 'staff_signature') {
+        } else if (activeTab === 'staff_submit') {
           // Draft proposed, waiting for signatures
           return isNegotiating && hasAgreement;
         } else if (activeTab === 'staff_history') {
-          // Negotiation finished
-          return isSigned || (approval && approval.step !== 'staff_client_agreement' && approval.step !== 'director_approval' && approval.step !== 'staff_assignment');
+          // Completed (approved/signed) OR rejected/terminated by anyone
+          const agrDoc = r.agreement_documents;
+          const isCompleted = agrDoc && (agrDoc.status === 'signed' || agrDoc.status === 'approved');
+          const isRejected = approval && approval.status === 'rejected';
+          const clientRejected = agrDoc && agrDoc.status === 'rejected';
+          const isPastNegotiation = approval && approval.step !== 'staff_client_agreement' 
+            && approval.step !== 'director_approval' 
+            && approval.step !== 'staff_assignment'
+            && !isNegotiating;
+          return isCompleted || isRejected || clientRejected || isPastNegotiation;
         }
         return false;
       });
@@ -61,6 +74,7 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   };
 
   useEffect(() => {
+    setIsPreparingProposal(false);
     fetchWorkspaceData();
     setSelectedReqId(null);
   }, [activeTab]);
@@ -70,6 +84,7 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
     if (selectedReqId) {
       const req = requests.find(r => r.req_id === selectedReqId);
       setAgreementStatus(req?.agreement_documents || null);
+      setIsPreparingProposal(false); // reset when switching requests
       
       handleFetch(`/negotiation/${selectedReqId}/milestones`)
         .then(res => {
@@ -123,14 +138,14 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
     if (!rejectionReason.trim()) return alert("Please provide a reason.");
     setActionLoading(true);
     try {
-      await handleFetch(`/escalations/${selectedReqId}/initiate`, {
+      await handleFetch(`/escalations/${selectedReqId}/direct-reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: rejectionReason })
       });
       setShowRejectionModal(false);
       setRejectionReason("");
-      alert("Escalation sent to Program Manager.");
+      alert("Request has been rejected. The client has been notified.");
       await fetchWorkspaceData(false);
     } catch (err) {
       alert(`Error: ${err.message}`);
@@ -139,39 +154,41 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
     }
   };
 
-  const handleProposeAgreement = async () => {
-    // Validate: all milestones must be agreed before proposing
-    if (milestones.length > 0) {
-      const allAgreed = milestones.every(m => m.status === 'agreed');
-      if (!allAgreed) {
-        alert('Please mark all negotiation milestones as agreed before proposing the final agreement.');
-        return;
+  const handleSubmitClearance = async () => {
+    if (!finalDocument) {
+      alert("Please upload the final proposal document before submitting.");
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('final_document', finalDocument);
+      if (staffMessage) {
+        formData.append('staff_message', staffMessage);
       }
-    }
-    setActionLoading(true);
-    try {
-      await handleFetch(`/agreements/${selectedReqId}/propose`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      await fetchWorkspaceData(false);
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
-  const handleSignAgreement = async () => {
-    setActionLoading(true);
-    try {
-      await handleFetch(`/agreements/${selectedReqId}/sign`, {
+      const token = localStorage.getItem('token');
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+      
+      const response = await fetch(`${apiUrl}/agreements/${selectedReqId}/submit-clearance`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ staff_message: staffMessage })
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to submit clearance');
+      }
+
       await fetchWorkspaceData(false);
       setStaffMessage('');
+      setFinalDocument(null);
+      setIsPreparingProposal(false);
+      setActiveTab('staff_submit'); // move them to the submitted tab
     } catch (err) {
       alert(`Error: ${err.message}`);
     } finally {
@@ -190,8 +207,8 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
   const selectedReq = requests.find(r => r.req_id === selectedReqId);
 
   const columnTitles = {
-    'staff_active': 'Active Negotiations',
-    'staff_signature': 'Awaiting Signatures',
+    'staff_active': 'Active Discussions',
+    'staff_submit': 'Submit Clearance',
     'staff_history': 'Completed Programs'
   };
 
@@ -278,11 +295,19 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                   <div className="dh-meta-val">{selectedReq.proposed_training_date ? new Date(selectedReq.proposed_training_date).toLocaleDateString() : 'N/A'}</div>
                 </div>
                 <div className="dh-meta-item">
-                  <div className="dh-meta-label">End Date & Time</div>
+                  <div className="dh-meta-label">End Date</div>
                   <div className="dh-meta-val">
                     {selectedReq.proposed_end_date ? new Date(selectedReq.proposed_end_date).toLocaleDateString() : 'N/A'}
                     {selectedReq.proposed_end_time ? ` at ${selectedReq.proposed_end_time}` : ''}
                   </div>
+                </div>
+                <div className="dh-meta-item">
+                  <div className="dh-meta-label">Training Location</div>
+                  <div className="dh-meta-val">{selectedReq.training_place || 'N/A'}</div>
+                </div>
+                <div className="dh-meta-item">
+                  <div className="dh-meta-label">Tea Break</div>
+                  <div className="dh-meta-val">{selectedReq.tea_break === 'ssig' ? 'Provided by SSIG' : selectedReq.tea_break === 'client' ? 'Managed by Client' : 'N/A'}</div>
                 </div>
               </div>
             </div>
@@ -299,84 +324,122 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                     <div className="section-label">Specific Topics</div>
                     <div className="text-[13px] text-[var(--dash-ink)]">{selectedReq.expected_information}</div>
                   </div>
-                  <DownloadAttachment 
-                    requestId={selectedReq.req_id} 
-                    attachmentPath={selectedReq.attachment_path} 
-                    label="Client Proposal Document"
-                  />
+
+                  {/* Rejection reason banner */}
+                  {selectedReq.rejection_reason && (
+                    <div className="mb-4 p-3 bg-red-900/10 border border-red-500/30 rounded">
+                      <div className="text-[11px] font-bold text-red-400 uppercase tracking-wider mb-1">Rejection Reason</div>
+                      <div className="text-[13px] text-red-300 leading-relaxed">{selectedReq.rejection_reason}</div>
+                      {selectedReq.agreement_documents?.status === 'rejected' && (
+                        <div className="text-[11px] text-red-400/70 mt-1 italic">— Rejected by Client</div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="section-label mb-2">📁 All Request Files</div>
+                  <div className="space-y-2">
+                    <DownloadAttachment 
+                      requestId={selectedReq.req_id} 
+                      attachmentPath={selectedReq.attachment_path} 
+                      label="Client Initial Request Document"
+                    />
+                    {selectedReq.agreement_documents?.final_document_path && (
+                      <DownloadAttachment 
+                        requestId={selectedReq.req_id} 
+                        attachmentPath={selectedReq.agreement_documents.final_document_path} 
+                        label="Staff's Final Proposal Document"
+                        apiEndpoint={`/agreements/${selectedReq.req_id}/download`}
+                      />
+                    )}
+                  </div>
                 </div>
 
                 {/* ACTION HUB based on tab */}
                 {activeTab === 'staff_active' && (
                   <div className="flex flex-col bg-[var(--dash-surface)] border border-[var(--dash-border)] h-full min-h-[500px]">
                     
-                    {/* ESCALATION ACTION ONLY */}
-                    <div className="p-4 border-b border-[var(--dash-border)] bg-[var(--dash-surface)] flex justify-end gap-4">
-                      <button 
-                        onClick={() => setShowRejectionModal(true)}
-                        className="text-xs text-[var(--dash-red)] hover:opacity-80 font-bold uppercase tracking-wider"
-                      >
-                        Reject / Escalate
-                      </button>
-                      <button 
-                        onClick={handleProposeAgreement}
-                        disabled={actionLoading}
-                        className="dash-btn btn-gold px-4 py-2"
-                      >
-                        {actionLoading ? '...' : 'Propose Agreement'}
-                      </button>
-                    </div>
+                    {!isPreparingProposal ? (
+                      <>
+                        <div className="w-full flex-1 p-4">
+                          <DiscussionHub requestId={selectedReq.req_id} currentUserId={user.user_id} userRole="staff" />
+                        </div>
+                        <div className="flex justify-end gap-4 border-t border-[var(--dash-border)] p-4 bg-[var(--dash-surface2)] mt-auto">
+                          <button 
+                            onClick={() => setShowRejectionModal(true)}
+                            className="dash-btn btn-outline hover:text-[var(--dash-red)] hover:border-[var(--dash-red)] px-4 py-2"
+                          >
+                            Reject Request
+                          </button>
+                          <button 
+                            onClick={() => setIsPreparingProposal(true)}
+                            className="dash-btn btn-gold px-4 py-2"
+                          >
+                            Prepare Final Proposal
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="status-card text-center flex flex-col items-center py-12 flex-1">
+                        <div className="w-16 h-16 rounded-full bg-[var(--dash-surface3)] border border-[var(--dash-border2)] flex items-center justify-center mb-6">
+                          <span className="text-3xl">📝</span>
+                        </div>
+                        <div className="sc-title text-[20px] mb-4">
+                          Submit Final Proposal
+                        </div>
+                        <div className="sc-body max-w-md mx-auto mb-8">
+                          Upload the final drafted proposal document. This will be sent directly to the Program Manager and Director for final clearance, and then to the client for their final decision.
+                        </div>
+                        
+                        <div className="w-full max-w-lg mx-auto text-left">
+                          <label className="block text-[11px] font-bold text-[var(--dash-ink3)] uppercase tracking-[1px] mb-2">Final Proposal Document (PDF, Word, Excel, PPT)</label>
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                            onChange={(e) => setFinalDocument(e.target.files[0])}
+                            className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] p-3 text-[var(--dash-ink)] text-[13px] mb-4 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-[var(--dash-gold)] file:text-[var(--dash-bg)] hover:file:bg-[#e6a822]"
+                          />
 
-                    <div className="w-full flex-1">
-                      <ChatHub requestId={selectedReq.req_id} currentUserId={user.user_id} />
-                    </div>
+                          <label className="block text-[11px] font-bold text-[var(--dash-ink3)] uppercase tracking-[1px] mb-2 mt-4">Optional Message for PM</label>
+                          <textarea
+                            value={staffMessage}
+                            onChange={(e) => setStaffMessage(e.target.value)}
+                            placeholder="Add an optional message to the Program Manager before submitting..."
+                            className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] p-4 text-[var(--dash-ink)] text-[13px] outline-none focus:border-[var(--dash-gold)] min-h-[100px] mb-4"
+                          />
+                          <div className="flex gap-4">
+                            <button 
+                              onClick={() => setIsPreparingProposal(false)}
+                              disabled={actionLoading}
+                              className="dash-btn btn-outline px-6 py-4"
+                            >
+                              Cancel
+                            </button>
+                            <button 
+                              onClick={handleSubmitClearance}
+                              disabled={actionLoading}
+                              className="dash-btn btn-gold px-8 py-4 flex-1"
+                            >
+                              {actionLoading ? 'Processing...' : 'Submit to PM & Director'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {activeTab === 'staff_signature' && (
+                {activeTab === 'staff_submit' && (
                   <div className="status-card text-center flex flex-col items-center py-12">
                     <div className="w-16 h-16 rounded-full bg-[var(--dash-surface3)] border border-[var(--dash-border2)] flex items-center justify-center mb-6">
                       <span className="text-3xl">📝</span>
                     </div>
                     <div className="sc-title text-[20px] mb-4">
-                      Agreement Draft Proposed
+                      Clearance Pending
                     </div>
-                    <div className="sc-body max-w-md mx-auto mb-8">
-                      You have formally proposed the final terms based on your chat negotiations. The client must review and sign. Once they do, you will countersign to send it to the Program Manager.
+                    <div className="w-full max-w-lg mx-auto bg-[var(--dash-greenbg)] border border-[var(--dash-green)] p-6 rounded mt-4">
+                      <div className="text-[var(--dash-green)] font-bold text-lg mb-2">✓ Submitted Successfully</div>
+                      <p className="text-[var(--dash-ink)] text-sm">The final proposal has been sent to the Program Manager and Director for clearance. Awaiting their review.</p>
                     </div>
-                    
-                    <div className="flex gap-8 w-full max-w-lg mx-auto mb-8">
-                      <div className={`flex-1 p-4 border ${agreementStatus?.client_confirmed ? 'border-[var(--dash-green)] bg-[var(--dash-greenbg)]' : 'border-[var(--dash-border)] bg-[var(--dash-surface2)]'}`}>
-                        <div className="ic-label">Client Signature</div>
-                        <div className={`font-bold ${agreementStatus?.client_confirmed ? 'text-[var(--dash-green)]' : 'text-[var(--dash-ink)]'}`}>
-                          {agreementStatus?.client_confirmed ? 'SIGNED ✓' : 'AWAITING'}
-                        </div>
-                      </div>
-                      <div className={`flex-1 p-4 border ${agreementStatus?.staff_confirmed ? 'border-[var(--dash-green)] bg-[var(--dash-greenbg)]' : 'border-[var(--dash-border)] bg-[var(--dash-surface2)]'}`}>
-                        <div className="ic-label">Your Signature</div>
-                        <div className={`font-bold ${agreementStatus?.staff_confirmed ? 'text-[var(--dash-green)]' : 'text-[var(--dash-ink3)]'}`}>
-                          {agreementStatus?.staff_confirmed ? 'SIGNED ✓' : 'PENDING'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {!agreementStatus?.staff_confirmed && (
-                      <div className="w-full max-w-lg mx-auto">
-                        <textarea
-                          value={staffMessage}
-                          onChange={(e) => setStaffMessage(e.target.value)}
-                          placeholder="Add an optional message to the Program Manager before submitting..."
-                          className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] p-4 text-[var(--dash-ink)] text-[13px] outline-none focus:border-[var(--dash-gold)] min-h-[100px] mb-4"
-                        />
-                        <button 
-                          onClick={handleSignAgreement}
-                          disabled={actionLoading}
-                          className="dash-btn btn-gold px-8 py-4 w-full"
-                        >
-                          {actionLoading ? 'Processing...' : 'Countersign & Submit to PM'}
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
 
@@ -384,24 +447,26 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                   <div className="status-card">
                     <div className="sc-top">
                       <div className="sc-dot"></div>
-                      <div className="sc-title">Negotiation Completed</div>
+                      {/* <div className="sc-title">Negotiation Completed</div> */}
+                      <div className="sc-title">Discussion Completed</div>
                     </div>
                     <div className="sc-body">
-                      This program has been successfully negotiated and signed by all parties. It is now in the hands of the Program Manager for final clearance or execution.
+                      {/* This program has been successfully negotiated and signed by all parties. It is now in the hands of the Program Manager for final clearance or execution. */}
+                      This program has been successfully discussed and signed by all parties. It is now in the hands of the Program Manager for final clearance or execution.
                     </div>
                   </div>
                 )}
               </div>
               
               {/* Right Sidebar: Stepper */}
-              <div className="w-[280px] shrink-0 border-l border-[var(--dash-border)]">
+              {/* <div className="w-[280px] shrink-0 border-l border-[var(--dash-border)]">
                 <VerticalStepper 
                   request={selectedReq}
                   currentApproval={selectedReq.request_approvals?.[0]}
                   milestones={milestones}
                   onToggleMilestone={activeTab === 'staff_active' ? toggleMilestone : undefined}
                 />
-              </div>
+              </div> */}
             </div>
           </>
         )}
@@ -411,15 +476,17 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
       {showRejectionModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm">
           <div className="bg-[var(--dash-surface)] border border-[var(--dash-redbg)] p-8 max-w-lg w-full">
-            <h3 className="text-xl font-bold text-[var(--dash-red)] mb-4">Escalate Rejection</h3>
+            {/* [OLD] <h3 className="...">Escalate Rejection</h3> */}
+            <h3 className="text-xl font-bold text-[var(--dash-red)] mb-2">Reject Request</h3>
             <p className="text-[var(--dash-ink3)] text-sm mb-6">
-              You are about to initiate a rejection. This will be sent to the Program Manager for review. The client will not be notified yet.
+              {/* [OLD] You are about to initiate a rejection. This will be sent to the Program Manager for review. The client will not be notified yet. */}
+              You are about to reject this request. The client will be notified immediately with your reason. This action cannot be undone.
             </p>
             <textarea 
               value={rejectionReason}
               onChange={e => setRejectionReason(e.target.value)}
               className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] p-4 text-[var(--dash-ink)] outline-none focus:border-[var(--dash-red)] min-h-[120px] mb-6"
-              placeholder="Provide a detailed reason for rejection..."
+              placeholder="Provide a clear reason for rejection that the client will see..."
             />
             <div className="flex justify-end gap-4">
               <button 
@@ -433,7 +500,8 @@ export default function StaffWorkspace({ user, activeTab = 'staff_active' }) {
                 disabled={actionLoading || !rejectionReason.trim()}
                 className="dash-btn btn-danger"
               >
-                {actionLoading ? 'Submitting...' : 'Submit to PM'}
+                {/* [OLD] Submit to PM */}
+                {actionLoading ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
           </div>

@@ -24,6 +24,9 @@ function ApplyForm() {
     trainee_count: '',
     proposed_training_date: '',
     proposed_end_date: '',
+    training_place: '',
+    training_place_other: '',
+    tea_break: '',
     training_goal: '',
     expected_information: '',
     attachment: null,
@@ -85,9 +88,20 @@ function ApplyForm() {
     setSubmitting(true);
     setError(null);
     const payload = new FormData();
-    Object.keys(formData).forEach(key => {
-      if (formData[key] !== null && formData[key] !== '') {
-        payload.append(key, formData[key]);
+
+    // Resolve training_place: if "Other" was selected, use the custom text value
+    const resolvedFormData = {
+      ...formData,
+      training_place: formData.training_place === 'Other'
+        ? (formData.training_place_other || 'Other')
+        : formData.training_place,
+    };
+
+    Object.keys(resolvedFormData).forEach(key => {
+      // Skip the helper field — it's already merged into training_place above
+      if (key === 'training_place_other') return;
+      if (resolvedFormData[key] !== null && resolvedFormData[key] !== '') {
+        payload.append(key, resolvedFormData[key]);
       }
     });
     try {
@@ -144,14 +158,18 @@ function ApplyForm() {
 
             {/* Section 1 */}
             <div className="bg-white border border-gray-100 shadow-sm p-8">
-              <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">1. Organization Details</h2>
+              {/* <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">1. Organization Details</h2> */}
+              <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">1. Organization or Personal Details</h2>
+              <p className="text-[13px] text-gray-500 mb-5 font-sans">Fill in your organization details if applying on behalf of an organization, or your personal details if applying as a private individual.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className={labelClass}>Organization / Company Name</label>
-                  <input required name="organization_name" value={formData.organization_name} onChange={handleChange} type="text" className={inputClass} placeholder="e.g. Ethiopian Mapping Agency" />
+                  {/* <label className={labelClass}>Organization / Company Name</label> */}
+                  <label className={labelClass}>Organization Name <span className="normal-case text-gray-400 font-normal">(if applicable)</span></label>
+                  <input name="organization_name" value={formData.organization_name} onChange={handleChange} type="text" className={inputClass} placeholder="e.g. Ethiopian Mapping Agency" />
                 </div>
                 <div>
-                  <label className={labelClass}>CEO / Director Name</label>
+                  {/* <label className={labelClass}>CEO / Director Name</label> */}
+                  <label className={labelClass}>Full Name <span className="normal-case text-gray-400 font-normal">(CEO / Director or Personal Name)</span></label>
                   <input required name="ceo_name" value={formData.ceo_name} onChange={handleChange} type="text" className={inputClass} placeholder="e.g. Dr. Abebe Girma" />
                 </div>
               </div>
@@ -198,9 +216,64 @@ function ApplyForm() {
                   </div>
                 </div>
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-400 font-normal">(Required)</span></label>
+                  <label className={labelClass}>Training Place</label>
+                  <select
+                    required
+                    name="training_place"
+                    value={formData.training_place}
+                    onChange={handleChange}
+                    className={inputClass}
+                  >
+                    <option value="">— Select a location —</option>
+                    <option value="SSIG office">SSIG Office</option>
+                    <option value="Addis Ababa">Addis Ababa</option>
+                    <option value="Adama">Adama</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  {formData.training_place === 'Other' && (
+                    <input
+                      name="training_place_other"
+                      value={formData.training_place_other}
+                      onChange={handleChange}
+                      type="text"
+                      className={`${inputClass} mt-3`}
+                      placeholder="Please specify the location"
+                      required
+                    />
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Tea Break Responsibility <span className="normal-case text-gray-400 font-normal">(Who provides the tea break?)</span></label>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tea_break"
+                        value="SSIG"
+                        checked={formData.tea_break === 'SSIG'}
+                        onChange={handleChange}
+                        className="accent-[#C9822B] w-4 h-4"
+                        required
+                      />
+                      <span className="text-sm text-gray-700 font-sans">Provided by SSIG</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tea_break"
+                        value="Them"
+                        checked={formData.tea_break === 'Them'}
+                        onChange={handleChange}
+                        className="accent-[#C9822B] w-4 h-4"
+                      />
+                      <span className="text-sm text-gray-700 font-sans">Managed by Your Team</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Training Request Document <span className="normal-case text-gray-400 font-normal">(Required)</span></label>
                   <div className="relative border border-dashed border-gray-300 bg-white hover:border-[#C9822B] transition-colors cursor-pointer">
-                    <input required type="file" name="attachment" accept=".pdf,.doc,.docx" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                    <input required type="file" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <div className="flex items-center gap-3 px-5 py-4">
                       <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
                       <p className="text-[14px] text-gray-400 font-sans">{formData.attachment ? <span className="text-gray-900 font-medium">{formData.attachment.name}</span> : 'Click to attach PDF or DOCX'}</p>
@@ -212,15 +285,17 @@ function ApplyForm() {
 
             {/* Section 3 */}
             <div className="bg-white border border-gray-100 shadow-sm p-8">
-              <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">3. Objectives & Requirements</h2>
+              {/* <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">3. Objectives &amp; Requirements</h2> */}
+              <h2 className="font-serif text-2xl font-bold mb-6 pb-4 border-b border-gray-100 text-[#0A1930]">3. Purpose of Training</h2>
               <div className="space-y-6">
                 <div>
                   <label className={labelClass}>What is the main goal of this training?</label>
                   <textarea required name="training_goal" value={formData.training_goal} onChange={handleChange} rows={3} className={`${inputClass} ${prefilledProgram ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''}`} placeholder="Describe the objectives..." readOnly={!!prefilledProgram}></textarea>
                 </div>
                 <div>
-                  <label className={labelClass}>Specific information/skills expected</label>
-                  <textarea required name="expected_information" value={formData.expected_information} onChange={handleChange} rows={3} className={inputClass} placeholder="List specific topics..."></textarea>
+                  {/* <label className={labelClass}>Specific information/skills expected</label> */}
+                  <label className={labelClass}>Additional Information</label>
+                  <textarea required name="expected_information" value={formData.expected_information} onChange={handleChange} rows={3} className={inputClass} placeholder="Any additional details, special requirements, or expected outcomes..."></textarea>
                 </div>
               </div>
             </div>

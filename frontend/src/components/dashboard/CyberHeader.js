@@ -95,16 +95,17 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
       <ul className="tn-nav">
         {user?.role === 'staff' ? (
           <>
-            <li><button onClick={() => setActiveTab('staff_active')} className={getTabClass('staff_active')}>Negotiation Hub</button></li>
-            <li><button onClick={() => setActiveTab('staff_signature')} className={getTabClass('staff_signature')}>Awaiting Signature</button></li>
+            <li><button onClick={() => setActiveTab('staff_active')} className={getTabClass('staff_active')}>Discussion Hub</button></li>
+            <li><button onClick={() => setActiveTab('staff_submit')} className={getTabClass('staff_submit')}>Submit Clearance</button></li>
             <li><button onClick={() => setActiveTab('staff_history')} className={getTabClass('staff_history')}>Completed</button></li>
           </>
         ) : user?.role === 'program_manager' ? (
           <>
-            <li><button onClick={() => setActiveTab('pm_assign')} className={getTabClass('pm_assign')}>Assignment</button></li>
+          <li><button onClick={() => setActiveTab('pm_assign')} className={getTabClass('pm_assign')}>Assignment</button></li>
             <li><button onClick={() => setActiveTab('pm_active')} className={getTabClass('pm_active')}>Active</button></li>
             <li><button onClick={() => setActiveTab('pm_final')} className={getTabClass('pm_final')}>Clearance</button></li>
-            <li><button onClick={() => setActiveTab('pm_escalations')} className={getTabClass('pm_escalations')}>Escalations</button></li>
+            <li><button onClick={() => setActiveTab('pm_history')} className={getTabClass('pm_history')}>History</button></li>
+            {/* <li><button onClick={() => setActiveTab('pm_escalations')} className={getTabClass('pm_escalations')}>Escalations</button></li> */}
             <li><button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button></li>
             <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
             <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Roster</button></li>
@@ -120,7 +121,7 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
             <li><button onClick={() => setActiveTab('inbox')} className={getTabClass('inbox')}>Inbox</button></li>
             <li><button onClick={() => setActiveTab('director_active')} className={getTabClass('director_active')}>Active</button></li>
             <li><button onClick={() => setActiveTab('history')} className={getTabClass('history')}>Archive</button></li>
-            <li><button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button></li>
+            {/* <li><button onClick={() => setActiveTab('director_escalations')} className={getTabClass('director_escalations')}>Escalations</button></li> */}
             <li><button onClick={() => setActiveTab('analytics')} className={getTabClass('analytics')}>Analytics</button></li>
             <li><button onClick={() => setActiveTab('admin_programs')} className={getTabClass('admin_programs')}>Programs</button></li>
             <li><button onClick={() => setActiveTab('roster')} className={getTabClass('roster')}>Roster</button></li>

@@ -40,16 +40,21 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
         const approval = r.request_approvals?.[0];
         
         if (activeTab === 'pm_assign') {
-          // PM sees requests pending initial review (director_approval) AND
-          // requests pending staff assignment (staff_assignment)
+          // PM sees requests pending staff assignment (staff_assignment)
+          // (They do not see requests pending director_approval anymore)
           return approval && (
-            (approval.step === 'director_approval' && approval.status === 'pending') ||
             (approval.step === 'staff_assignment' && approval.status === 'pending')
           );
         } else if (activeTab === 'pm_active') {
           return approval && (approval.step === 'staff_client_agreement');
         } else if (activeTab === 'pm_final') {
           return approval && approval.step === 'program_manager_final_approval' && approval.status === 'pending';
+        } else if (activeTab === 'pm_history') {
+          const agrDoc = r.agreement_documents;
+          const finallyApproved = approval && approval.step === 'program_manager_final_approval' && approval.status === 'approved';
+          const rejected = approval && approval.status === 'rejected';
+          const clientRejected = agrDoc && agrDoc.status === 'rejected';
+          return finallyApproved || rejected || clientRejected;
         }
         return false;
       });
@@ -243,8 +248,9 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
   // Tab Titles
   const columnTitles = {
     'pm_assign': 'Awaiting Assignment',
-    'pm_active': 'Active Negotiations',
+    'pm_active': 'Active Discussions',
     'pm_final': 'Awaiting Clearance',
+    'pm_history': 'History & Archives',
     'pm_escalations': 'Rejection Escalations'
   };
 
@@ -449,12 +455,20 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                     <div className="ic-label">Proposed Start Date</div>
                     <div className="ic-val">{selectedReq.proposed_training_date ? new Date(selectedReq.proposed_training_date).toLocaleDateString() : 'N/A'}</div>
                   </div>
-                  <div className="info-card" style={{ gridColumn: 'span 2' }}>
-                    <div className="ic-label">Proposed End Date & Time</div>
+                  <div className="info-card">
+                    <div className="ic-label">Proposed End Date</div>
                     <div className="ic-val">
                       {selectedReq.proposed_end_date ? new Date(selectedReq.proposed_end_date).toLocaleDateString() : 'N/A'}
                       {selectedReq.proposed_end_time ? ` at ${selectedReq.proposed_end_time}` : ''}
                     </div>
+                  </div>
+                  <div className="info-card">
+                    <div className="ic-label">Training Location</div>
+                    <div className="ic-val">{selectedReq.training_place || 'Not specified'}</div>
+                  </div>
+                  <div className="info-card" style={{ gridColumn: 'span 2' }}>
+                    <div className="ic-label">Tea Break Responsibility</div>
+                    <div className="ic-val">{selectedReq.tea_break === 'ssig' ? 'Provided by SSIG' : selectedReq.tea_break === 'client' ? 'Managed by Your Team' : 'Not specified'}</div>
                   </div>
                 </div>
 
@@ -472,12 +486,34 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                   </div>
                 </div>
 
+                {/* Rejection reason banner */}
+                {selectedReq.rejection_reason && (
+                  <div className="mb-4 p-4 bg-red-900/10 border border-red-500/30 rounded">
+                    <div className="text-[11px] font-bold text-red-400 uppercase tracking-wider mb-1">Rejection Reason</div>
+                    <div className="text-[13px] text-red-300 leading-relaxed">{selectedReq.rejection_reason}</div>
+                    {selectedReq.agreement_documents?.status === 'rejected' && (
+                      <div className="text-[11px] text-red-400/70 mt-1 italic">— Rejected by Client</div>
+                    )}
+                  </div>
+                )}
+
                 <div className="mb-6">
-                  <DownloadAttachment 
-                    requestId={selectedReq.req_id} 
-                    attachmentPath={selectedReq.attachment_path} 
-                    label="Client Proposal Document"
-                  />
+                  <div className="section-label mb-2">📁 All Request Files</div>
+                  <div className="space-y-2">
+                    <DownloadAttachment 
+                      requestId={selectedReq.req_id} 
+                      attachmentPath={selectedReq.attachment_path} 
+                      label="Client Initial Request Document"
+                    />
+                    {selectedReq.agreement_documents?.final_document_path && (
+                      <DownloadAttachment 
+                        requestId={selectedReq.req_id} 
+                        attachmentPath={selectedReq.agreement_documents.final_document_path} 
+                        label="Staff's Final Proposal Document"
+                        apiEndpoint={`/agreements/${selectedReq.req_id}/download`}
+                      />
+                    )}
+                  </div>
                 </div>
 
                 {/* ACTION HUB based on tab */}
@@ -555,20 +591,22 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                 {activeTab === 'pm_active' && (
                   <div className="status-card">
                     <div className="sc-top">
-                      <div className="sc-title">Negotiation Active</div>
+                      {/* <div className="sc-title">Negotiation Active</div> */}
+                      <div className="sc-title">Discussion Active</div>
                     </div>
                     <div className="sc-body mb-6">
-                      This request is currently being negotiated between the assigned staff and the client.
+                      {/* This request is currently being negotiated between the assigned staff and the client. */}
+                      This request is currently being discussed between the assigned staff and the client.
                     </div>
                   </div>
                 )}
 
-                {/* Meeting Scheduler — visible on active and final tabs */}
-                {(activeTab === 'pm_active' || activeTab === 'pm_final') && selectedReqId && (
+                {/* Meeting / Message Sender — visible only after client approves the final document */}
+                {selectedReqId && selectedReq?.agreement_documents?.client_confirmed && (
                   <div className="status-card mt-4" style={{ borderColor: 'var(--dash-gold)', borderLeftWidth: '3px' }}>
                     <div className="sc-top">
                       <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-[var(--dash-gold)] mr-2 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                      <div className="sc-title text-[var(--dash-gold)]">Schedule Meeting with Client</div>
+                      <div className="sc-title text-[var(--dash-gold)]">Send Message or Schedule Meeting</div>
                     </div>
 
                     {meetingSuccess && (
@@ -581,7 +619,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                       <div className="space-y-3 mt-3">
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <div className="ic-label">Date *</div>
+                            <div className="ic-label">Date (Optional)</div>
                             <input
                               type="date"
                               value={meetingDate}
@@ -610,23 +648,23 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                           />
                         </div>
                         <div>
-                          <div className="ic-label">Additional Notes</div>
+                          <div className="ic-label">Message / Notes</div>
                           <textarea
                             value={meetingNotes}
                             onChange={e => setMeetingNotes(e.target.value)}
-                            placeholder="Any additional instructions for the client..."
+                            placeholder="Message content or additional meeting instructions..."
                             rows={2}
                             className="w-full bg-[var(--dash-surface2)] border border-[var(--dash-border)] text-[var(--dash-ink)] p-3 text-[13px] outline-none focus:border-[var(--dash-gold)] resize-none"
                           />
                         </div>
-                        <div className="action-row">
+                        <div className="action-row mt-3">
                           <button onClick={() => setShowMeetingForm(false)} className="dash-btn btn-outline flex-1">Cancel</button>
                           <button
                             onClick={handleScheduleMeeting}
-                            disabled={actionLoading || !meetingDate}
+                            disabled={actionLoading || (!meetingDate && !meetingNotes)}
                             className="dash-btn btn-gold flex-1"
                           >
-                            {actionLoading ? 'Sending...' : 'Send Invitation'}
+                            {actionLoading ? 'Sending...' : (meetingDate ? 'Send Invitation' : 'Send Message')}
                           </button>
                         </div>
                       </div>
@@ -635,7 +673,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                         onClick={() => setShowMeetingForm(true)}
                         className="dash-btn btn-outline w-full mt-3 text-[var(--dash-gold)] border-[var(--dash-gold)] hover:bg-[var(--dash-gold)] hover:text-black"
                       >
-                        📅 Schedule Meeting
+                        ✉️ Send Message / 📅 Schedule Meeting
                       </button>
                     )}
                   </div>
@@ -648,7 +686,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                       <div className="sc-title">Final Clearance Required</div>
                     </div>
                     <div className="sc-body mb-5">
-                      Both the Client and Staff have signed the draft agreement. Review the details and grant final clearance to finalize the program, or reject it.
+                      The staff has submitted the final draft agreement. Review the details and grant final clearance to send it to the client for final acceptance, or reject it.
                     </div>
 
                     {selectedReq.request_approvals?.[0]?.comments && (
@@ -658,22 +696,13 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                       </div>
                     )}
 
-                    {/* Meeting requirement banner */}
-                    {meetingScheduled ? (
-                      <div className="mb-4 p-3 rounded border border-green-700 bg-green-900/20 text-green-400 text-[12px] flex items-start gap-2">
-                        <span className="shrink-0">✅</span>
-                        <div>
-                          <div className="font-bold mb-0.5">Meeting has been scheduled</div>
-                          {meetingInfo && <div className="opacity-80 leading-relaxed">{meetingInfo.message}</div>}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mb-4 p-3 rounded border border-amber-600 bg-amber-900/20 text-amber-400 text-[12px] flex items-start gap-2">
-                        <span className="shrink-0">⚠️</span>
-                        <div>
-                          <div className="font-bold mb-0.5">Meeting Required</div>
-                          <div className="opacity-80">You must schedule a meeting with the client before granting final clearance. Use the <strong>Schedule Meeting</strong> card below.</div>
-                        </div>
+                    {selectedReq.agreement_documents?.final_document_path && (
+                      <div className="mb-5 p-4 rounded bg-[var(--dash-surface2)] border border-[var(--dash-border)]">
+                        <DownloadAttachment 
+                          requestId={selectedReq.req_id} 
+                          attachmentPath={selectedReq.agreement_documents.final_document_path} 
+                          label="Final Proposal Document from Staff"
+                        />
                       </div>
                     )}
 
@@ -712,11 +741,10 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                         </button>
                         <button 
                           onClick={() => handleFinalClearance('approve')}
-                          disabled={actionLoading || !meetingScheduled}
-                          title={!meetingScheduled ? 'Schedule a meeting with the client first' : ''}
-                          className={`dash-btn flex-1 ${meetingScheduled ? 'btn-gold' : 'opacity-40 cursor-not-allowed bg-gray-500 text-white border-gray-500'}`}
+                          disabled={actionLoading}
+                          className="dash-btn px-6 py-3 flex-1 btn-gold"
                         >
-                          {actionLoading ? 'Processing...' : '🔒 Grant Final Clearance'}
+                          {actionLoading ? 'Processing...' : 'Grant Final Clearance'}
                         </button>
                       </div>
                     )}
@@ -766,13 +794,13 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
               </div>
               
               {/* Right Sidebar: Stepper */}
-              <div className="w-[300px] shrink-0 border-l border-[var(--dash-border)]">
+              {/* <div className="w-[300px] shrink-0 border-l border-[var(--dash-border)]">
                 <VerticalStepper 
                   request={selectedReq}
                   currentApproval={selectedReq.request_approvals?.[0]}
                   milestones={milestones}
                 />
-              </div>
+              </div> */}
             </div>
           </>
         )}

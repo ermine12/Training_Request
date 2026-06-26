@@ -24,6 +24,9 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
     training_duration: '',
     trainee_count: '',
     proposed_training_date: '',
+    training_place: '',
+    training_place_other: '',
+    tea_break: '',
     training_goal: '',
     expected_information: '',
     attachment: null
@@ -61,9 +64,19 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
     setSuccessMsg(null);
 
     const payload = new FormData();
-    Object.keys(formData).forEach(key => {
-      if (formData[key] !== null && formData[key] !== '') {
-        payload.append(key, formData[key]);
+
+    // Resolve training_place: if "Other" was selected, use the custom text
+    const resolvedFormData = {
+      ...formData,
+      training_place: formData.training_place === 'Other'
+        ? (formData.training_place_other || 'Other')
+        : formData.training_place,
+    };
+
+    Object.keys(resolvedFormData).forEach(key => {
+      if (key === 'training_place_other') return;
+      if (resolvedFormData[key] !== null && resolvedFormData[key] !== '') {
+        payload.append(key, resolvedFormData[key]);
       }
     });
 
@@ -75,7 +88,8 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
       setSuccessMsg("Your training request has been submitted successfully. We will review and contact you shortly.");
       setFormData({
         organization_name: '', ceo_name: '', training_field: '', training_duration: '',
-        trainee_count: '', training_goal: '', expected_information: '', proposed_training_date: '', attachment: null
+        trainee_count: '', training_goal: '', expected_information: '',
+        proposed_training_date: '', training_place: '', training_place_other: '', tea_break: '', attachment: null
       });
       setPrefilledProgram(null);
       if (onFormSuccess) onFormSuccess();
@@ -139,16 +153,18 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
         {/* ── Form ── */}
         <form onSubmit={handleSubmit} className="space-y-0">
 
-          {/* Section 1: Organization */}
+          {/* Section 1: Organization or Personal Details */}
           <div className="bg-white border border-gray-200 p-8 mb-6">
-            <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-6 pb-4 border-b border-gray-100">
-              1. Organization Details
+            <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-2 pb-4 border-b border-gray-100">
+              {/* 1. Organization Details */}{/* [OLD] */}
+              1. Organization or Personal Details
             </h2>
+            <p className="text-[13px] text-gray-400 mb-5">Fill in your organization details if applying on behalf of an organization, or your personal details if applying as a private individual.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className={labelClass}>Organization / Company Name</label>
+                {/* <label className={labelClass}>Organization / Company Name</label> */}
+                <label className={labelClass}>Organization Name <span className="normal-case text-gray-300 font-normal">(if applicable)</span></label>
                 <input
-                  required
                   name="organization_name"
                   value={formData.organization_name}
                   onChange={handleInputChange}
@@ -158,7 +174,8 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>CEO / Director Name</label>
+                {/* <label className={labelClass}>CEO / Director Name</label> */}
+                <label className={labelClass}>Full Name <span className="normal-case text-gray-300 font-normal">(CEO / Director or Personal Name)</span></label>
                 <input
                   required
                   name="ceo_name"
@@ -246,13 +263,69 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
                   </button>
                 </div>
               </div>
-              <div>
-                <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-300">(Optional)</span></label>
+              <div className="md:col-span-2">
+                <label className={labelClass}>Training Place</label>
+                <select
+                  required
+                  name="training_place"
+                  value={formData.training_place}
+                  onChange={handleInputChange}
+                  className={inputClass}
+                >
+                  <option value="">— Select a location —</option>
+                  <option value="SSIG office">SSIG Office</option>
+                  <option value="Addis Ababa">Addis Ababa</option>
+                  <option value="Adama">Adama</option>
+                  <option value="Other">Other</option>
+                </select>
+                {formData.training_place === 'Other' && (
+                  <input
+                    name="training_place_other"
+                    value={formData.training_place_other}
+                    onChange={handleInputChange}
+                    type="text"
+                    className={`${inputClass} mt-3`}
+                    placeholder="Please specify the location"
+                    required
+                  />
+                )}
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelClass}>Tea Break Responsibility <span className="normal-case text-gray-300 font-normal">(Who provides the tea break?)</span></label>
+                <div className="flex gap-4 py-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="tea_break"
+                      value="SSIG"
+                      checked={formData.tea_break === 'SSIG'}
+                      onChange={handleInputChange}
+                      className="accent-[#0f172a] w-4 h-4"
+                      required
+                    />
+                    <span className="text-sm text-[#0f172a] font-sans">Provided by SSIG</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="tea_break"
+                      value="Them"
+                      checked={formData.tea_break === 'Them'}
+                      onChange={handleInputChange}
+                      className="accent-[#0f172a] w-4 h-4"
+                    />
+                    <span className="text-sm text-[#0f172a] font-sans">Managed by Your Team</span>
+                  </label>
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                {/* <label className={labelClass}>Training Proposal Document <span className="normal-case text-gray-300">(Optional)</span></label> */}
+                <label className={labelClass}>Training Request Document <span className="normal-case text-gray-300">(Optional)</span></label>
                 <div className="relative border border-dashed border-gray-200 bg-[#f8f9fa] hover:border-[#0f172a] transition-colors cursor-pointer">
                   <input
                     type="file"
                     name="attachment"
-                    accept=".pdf,.doc,.docx"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                     onChange={handleInputChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
@@ -263,7 +336,7 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
                     <p className="text-sm text-gray-400">
                       {formData.attachment ? (
                         <span className="text-[#0f172a] font-medium">{formData.attachment.name}</span>
-                      ) : 'Click to attach PDF or DOCX'}
+                      ) : 'Click to attach PDF, Word, Excel, or PPT'}
                     </p>
                   </div>
                 </div>
@@ -271,14 +344,15 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
             </div>
           </div>
 
-          {/* Section 3: Goals */}
+          {/* Section 3: Purpose of Training */}
           <div className="bg-white border border-gray-200 p-8 mb-8">
             <h2 className="font-serif text-xl text-[#0f172a] font-semibold mb-6 pb-4 border-b border-gray-100">
-              3. Training Objectives
+              {/* 3. Training Objectives */}{/* [OLD] */}
+              3. Purpose of Training
             </h2>
             <div className="space-y-6">
               <div>
-                <label className={labelClass}>Reason for Training / Goal</label>
+                <label className={labelClass}>What is the main goal of this training?</label>
                 <textarea
                   required
                   name="training_goal"
@@ -289,14 +363,15 @@ export default function RequestForm({ onFormSuccess, prefilledProgramId }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>Specific Topics & Expected Outcomes</label>
+                {/* <label className={labelClass}>Specific Topics &amp; Expected Outcomes</label> */}
+                <label className={labelClass}>Additional Information</label>
                 <textarea
                   required
                   name="expected_information"
                   value={formData.expected_information}
                   onChange={handleInputChange}
                   className={`${inputClass} min-h-[110px] resize-y`}
-                  placeholder="What specific skills, tools, or knowledge should participants gain from this program?"
+                  placeholder="Any additional details, special requirements, or expected outcomes..."
                 />
               </div>
             </div>

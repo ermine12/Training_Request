@@ -49,6 +49,8 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
       attachment_path: true,
       proposed_training_date: true,
       proposed_end_date: true,
+      training_place: true,
+      tea_break: true,
       created_at: true,
       users_training_requests_client_idTousers: {
         select: { first_name: true, last_name: true, email: true }
@@ -64,8 +66,19 @@ router.get('/', authenticateToken, asyncHandler(async (req, res) => {
           client_confirmed: true,
           staff_confirmed: true,
           reference_number: true,
+          final_document_path: true,
+          program_manager_approved: true,
           created_at: true
         }
+      },
+      notifications: {
+        where: {
+          OR: [
+            { title: { startsWith: '📅 Meeting Invitation' } },
+            { title: { startsWith: '💬 New Message from' } }
+          ]
+        },
+        orderBy: { created_at: 'desc' }
       }
     },
     orderBy: { created_at: 'desc' }
@@ -131,14 +144,6 @@ router.post('/', authenticateToken, requireRoles(['client']), upload.single('att
   if (director) {
     notifications.push({
       user_id: director.user_id,
-      request_id: newRequest.req_id,
-      title: 'New Training Request',
-      message
-    });
-  }
-  if (pm) {
-    notifications.push({
-      user_id: pm.user_id,
       request_id: newRequest.req_id,
       title: 'New Training Request',
       message
@@ -414,21 +419,7 @@ router.post('/:id/pm-final', authenticateToken, requireRoles(['director', 'progr
 
   const request = await prisma.training_requests.findUnique({ where: { req_id: id } });
 
-  // Enforce: a meeting must be scheduled before granting final clearance (not required for rejection)
-  if (action === 'approve') {
-    const meetingNotif = await prisma.notifications.findFirst({
-      where: {
-        request_id: id,
-        title: { contains: 'Meeting Invitation' }
-      }
-    });
-    if (!meetingNotif) {
-      return res.status(400).json({
-        error: 'A meeting with the client must be scheduled before granting final clearance.',
-        code: 'MEETING_REQUIRED'
-      });
-    }
-  }
+  // Meeting enforcement removed as requested.
 
   await prisma.$transaction(async (tx) => {
     if (action === 'reject') {
@@ -462,19 +453,28 @@ router.post('/:id/pm-final', authenticateToken, requireRoles(['director', 'progr
         data: { status: 'approved', approved_by: user_id, approved_at: new Date() }
       });
 
-      // 2. Update decision timestamp on the training request
+      // 2. Mark agreement_documents as PM-approved so the client sees the Accept/Reject UI
+      await tx.agreement_documents.update({
+        where: { request_id: id },
+        data: {
+          program_manager_approved: true,
+          program_manager_approved_at: new Date()
+        }
+      });
+
+      // 3. Update decision timestamp on the training request
       await tx.training_requests.update({
         where: { req_id: id },
         data: { decision_submitted_at: new Date() }
       });
 
-      // Notify Client
+      // Notify Client to make their final decision
       await tx.notifications.create({
         data: {
           user_id: request.client_id,
           request_id: id,
-          title: '🎉 Program Successfully Approved!',
-          message: `Your training request for ${request.organization_name} has received final clearance. The program is now active and scheduled.`
+          title: '📋 Final Proposal Ready for Your Review',
+          message: `The final proposal for your training request (${request.organization_name}) has been approved and is ready for your review. Please log in to accept or reject it.`
         }
       });
 
@@ -493,6 +493,127 @@ router.post('/:id/pm-final', authenticateToken, requireRoles(['director', 'progr
   });
 
   return res.json({ message: action === 'reject' ? "Final clearance denied." : "Final clearance granted. Program is successful." });
+}));
+
+// POST /api/requests/:id/client-final-decision - Client accepts or rejects the PM approved proposal
+router.post('/:id/client-final-decision', authenticateToken, requireRoles(['client']), asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { action = 'accept', reason } = req.body;
+  const user_id = req.user.user_id;
+
+  const request = await prisma.training_requests.findUnique({
+    where: { req_id: id },
+    include: {
+      agreement_documents: true
+    }
+  });
+
+  if (!request || request.client_id !== user_id) {
+    return res.status(403).json({ error: "Unauthorized" });
+  }
+
+  if (!request.agreement_documents || !request.agreement_documents.program_manager_approved) {
+    return res.status(400).json({ error: "No final proposal available to review yet." });
+  }
+
+  if (request.agreement_documents.client_confirmed) {
+    return res.status(400).json({ error: "You have already made a decision." });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (action === 'accept') {
+      // Client accepts the proposal
+      await tx.agreement_documents.update({
+        where: { request_id: id },
+        data: { 
+          client_confirmed: true, 
+          client_confirmed_at: new Date(),
+          status: 'approved'
+        }
+      });
+
+      await tx.training_requests.update({
+        where: { req_id: id },
+        data: { decision_submitted_at: new Date() }
+      });
+
+      // Notify PM & Staff
+      await tx.notifications.create({
+        data: {
+          user_id: request.program_manager_id,
+          request_id: id,
+          title: 'Proposal Accepted',
+          message: `The client has accepted the final proposal for ${request.organization_name}. The program is now active.`
+        }
+      });
+      if (request.staff_id) {
+        await tx.notifications.create({
+          data: {
+            user_id: request.staff_id,
+            request_id: id,
+            title: 'Proposal Accepted',
+            message: `The client has accepted your final proposal for ${request.organization_name}.`
+          }
+        });
+      }
+    } else {
+      // Client rejects the proposal
+      if (!reason) {
+        throw new Error("Rejection reason is required.");
+      }
+
+      await tx.agreement_documents.update({
+        where: { request_id: id },
+        data: { 
+          status: 'rejected'
+        }
+      });
+      
+      await tx.training_requests.update({
+        where: { req_id: id },
+        data: { 
+          rejection_reason: reason,
+          decision_submitted_at: new Date() 
+        }
+      });
+
+      // Notify PM & Staff & Directors
+      const rejectionMsg = `The client has rejected the final proposal for ${request.organization_name}. Reason: ${reason}`;
+      
+      await tx.notifications.create({
+        data: {
+          user_id: request.program_manager_id,
+          request_id: id,
+          title: 'Proposal Rejected',
+          message: rejectionMsg
+        }
+      });
+      if (request.staff_id) {
+        await tx.notifications.create({
+          data: {
+            user_id: request.staff_id,
+            request_id: id,
+            title: 'Proposal Rejected',
+            message: rejectionMsg
+          }
+        });
+      }
+
+      const directors = await tx.users.findMany({ where: { role: 'director' } });
+      for (const director of directors) {
+        await tx.notifications.create({
+          data: {
+            user_id: director.user_id,
+            request_id: id,
+            title: 'Proposal Rejected by Client',
+            message: rejectionMsg
+          }
+        });
+      }
+    }
+  });
+
+  return res.json({ message: action === 'accept' ? "Proposal accepted successfully." : "Proposal rejected. Request terminated." });
 }));
 
 module.exports = router;

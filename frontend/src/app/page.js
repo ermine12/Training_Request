@@ -378,7 +378,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="footer">
           <div className="footer-logo">
-              <img src="/logo-transparent.png" alt="SSGI Logo" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
+              <img src="/logo-transparent.png" alt="SSGI Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain' }} />
           </div>
           <div className="copyright">&copy; {new Date().getFullYear()} SSGI - Addis Ababa, Ethiopia</div>
           <div className="footer-links">

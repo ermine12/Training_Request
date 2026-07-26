@@ -117,7 +117,7 @@ export default function PublicNav() {
     } : {}}>
       {/* Logo */}
       <Link href="/" className="flex items-center gap-2">
-        <img src="/logo-transparent.png" alt="ClientReady Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain', margin: '-12px 0' }} />
+        <img src="/logo-transparent.png" alt="ClientReady Logo" style={{ height: '100px', width: 'auto', objectFit: 'contain', margin: '-12px 0' }} />
       </Link>
 
       {/* Center Links */}

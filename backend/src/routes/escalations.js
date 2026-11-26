@@ -3,6 +3,8 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken, requireRoles } = require('../middleware/auth');
 
+const { requireRequestAccess, canAccessRequest } = require('../middleware/request_access');
+
 const router = express.Router();
 
 // GET /api/escalations/pending - Get escalations pending for PM or Director
@@ -11,7 +13,7 @@ router.get('/pending', authenticateToken, requireRoles(['program_manager', 'dire
   let whereClause = {};
 
   if (role === 'program_manager') {
-    whereClause = { status: 'pending_pm' };
+    whereClause = { status: 'pending_pm', training_requests: { program_manager_id: req.user.user_id } };
   } else if (role === 'director') {
     whereClause = { status: 'pending_director' };
   }
@@ -30,61 +32,28 @@ router.get('/pending', authenticateToken, requireRoles(['program_manager', 'dire
   res.json({ escalations });
 }));
 
-// -----------------------------------------------------------------------
-// [OLD WORKFLOW - COMMENTED OUT] Staff used to escalate rejection to PM first.
-// The PM could then escalate to Director, who would make the final call.
-// This flow is now replaced by: Staff rejects directly → client is notified.
-// -----------------------------------------------------------------------
-// router.post('/:requestId/initiate', authenticateToken, requireRoles(['staff', 'admin']), asyncHandler(async (req, res) => {
-//   const { requestId } = req.params;
-//   const { reason } = req.body;
-//   const userId = req.user.user_id;
-//   if (!reason) return res.status(400).json({ error: "Rejection reason/comment is required." });
-//   const escalation = await prisma.escalations.create({
-//     data: { request_id: requestId, initiated_by: userId, reason, status: 'pending_pm' }
-//   });
-//   const request = await prisma.training_requests.findUnique({ where: { req_id: requestId } });
-//   if (request.program_manager_id) {
-//     await prisma.notifications.create({
-//       data: { user_id: request.program_manager_id, request_id: requestId,
-//         title: 'Rejection Escalation', message: `Staff has initiated a rejection for request #${requestId}. Please review.` }
-//     });
-//   }
-//   res.status(201).json({ message: "Escalated to Program Manager successfully", escalation });
-// }));
-// -----------------------------------------------------------------------
-
 // POST /api/escalations/:requestId/direct-reject
 // NEW: Staff can reject a request directly. No PM or Director approval needed.
 // The client is notified immediately with the rejection reason.
-router.post('/:requestId/direct-reject', authenticateToken, requireRoles(['staff', 'admin']), asyncHandler(async (req, res) => {
+router.post('/:requestId/direct-reject', authenticateToken, requireRoles(['staff', 'admin']), requireRequestAccess, asyncHandler(async (req, res) => {
   const { requestId } = req.params;
   const { reason } = req.body;
 
-  if (!reason || !reason.trim()) {
+  if (typeof reason !== 'string' || !reason.trim()) {
     return res.status(400).json({ error: "A rejection reason is required." });
   }
 
-  const request = await prisma.training_requests.findUnique({ where: { req_id: requestId } });
-  if (!request) return res.status(404).json({ error: "Request not found." });
-
+  const request = req.trainingRequest;
   await prisma.$transaction(async (tx) => {
-    // 1. Save rejection reason on the request and mark decision time
+    const { count } = await tx.request_approvals.updateMany({
+      where: { request_id: requestId, step: 'staff_client_agreement', status: 'pending' },
+      data: { status: 'rejected', approved_by: req.user.user_id, approved_at: new Date(), comments: reason.trim() }
+    });
+    if (!count) throw Object.assign(new Error('Request is no longer in negotiation.'), { status: 409 });
     await tx.training_requests.update({
       where: { req_id: requestId },
       data: { rejection_reason: reason.trim(), decision_submitted_at: new Date() }
     });
-
-    // 2. Mark the active approval step as rejected
-    const activeStep = await tx.request_approvals.findFirst({
-      where: { request_id: requestId, status: 'pending' }
-    });
-    if (activeStep) {
-      await tx.request_approvals.update({
-        where: { approval_id: activeStep.approval_id },
-        data: { status: 'rejected', approved_at: new Date(), comments: reason.trim() }
-      });
-    }
 
     // 3. Notify the client immediately
     await tx.notifications.create({
@@ -118,9 +87,11 @@ router.post('/:escalationId/pm-review', authenticateToken, requireRoles(['progra
     return res.status(400).json({ error: "Invalid escalation record" });
   }
 
+  if (!canAccessRequest(req.user, escalation.training_requests)) return res.status(403).json({ error: 'Unauthorized' });
+
   if (action === 'escalate') {
     await prisma.escalations.update({
-      where: { escalation_id: escalationId },
+      where: { escalation_id: escalationId, status: 'pending_pm' },
       data: { status: 'pending_director', pm_comment, updated_at: new Date() }
     });
 
@@ -140,7 +111,7 @@ router.post('/:escalationId/pm-review', authenticateToken, requireRoles(['progra
   } else {
     // Returned to staff
     await prisma.escalations.update({
-      where: { escalation_id: escalationId },
+      where: { escalation_id: escalationId, status: 'pending_pm' },
       data: { status: 'returned', pm_comment, updated_at: new Date() }
     });
 
@@ -180,7 +151,7 @@ router.post('/:escalationId/director-review', authenticateToken, requireRoles(['
     await prisma.$transaction(async (tx) => {
       // 1. Mark escalation as rejected (finalized)
       await tx.escalations.update({
-        where: { escalation_id: escalationId },
+        where: { escalation_id: escalationId, status: 'pending_director' },
         data: { status: 'rejected', director_comment, updated_at: new Date() }
       });
 
@@ -216,7 +187,7 @@ router.post('/:escalationId/director-review', authenticateToken, requireRoles(['
   } else {
     // Return back to Staff through PM
     await prisma.escalations.update({
-      where: { escalation_id: escalationId },
+      where: { escalation_id: escalationId, status: 'pending_director' },
       data: { status: 'returned', director_comment, updated_at: new Date() }
     });
 

@@ -5,7 +5,8 @@ const futureDateRefinement = (date) => {
   if (!date) return true; // optional field – skip when not provided
   const now = new Date();
   const minDate = new Date(now);
-  minDate.setDate(minDate.getDate() + 7);
+  minDate.setUTCHours(0, 0, 0, 0);
+  minDate.setUTCDate(minDate.getUTCDate() + 7);
   return date >= minDate;
 };
 
@@ -30,7 +31,6 @@ const createRequestSchema = z.object({
     .refine(futureDateRefinement, { message: "Proposed end date must be at least 7 days in the future" }),
   proposed_end_time: z.string().optional(),
   predefined_program_id: z.string().uuid().optional(),
-  attachment_path: z.string().optional(),
   // Training place: SSIG office, Addis Ababa, Adama, or a custom location
   // training_place: z.string().optional(), // [OLD - now required]
   training_place: z.string().min(1, "Training place is required"),
@@ -45,27 +45,6 @@ const createRequestSchema = z.object({
   message: "End date must be after start date",
   path: ["proposed_end_date"]
 });
-// Note: attachment_path (file upload) is validated separately by Multer in the route handler
-// because Multer processes the file AFTER Zod schema validation runs.
-
-// ---------------------------------------------------------------------
-// Schema for Director review (approve / reject)
-// ---------------------------------------------------------------------
-const directorReviewSchema = z.object({
-  action: z.enum(['approve', 'reject']),
-  rejection_reason: z.string().min(1).optional(),
-  // UUID of the chosen Program Manager (no longer required on approval, PM is auto-assigned)
-  program_manager_id: z.string().uuid().optional()
-}).refine((data) => {
-  // When rejecting we need a reason
-  if (data.action === 'reject') return !!data.rejection_reason;
-  return true;
-}, {
-  message: "Missing required field for the selected action",
-  path: []
-});
-
 module.exports = {
-  createRequestSchema,
-  directorReviewSchema
+  createRequestSchema
 };

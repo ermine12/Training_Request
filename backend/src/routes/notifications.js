@@ -3,6 +3,8 @@ const prisma = require('../config/prisma');
 const asyncHandler = require('express-async-handler');
 const { authenticateToken } = require('../middleware/auth');
 
+const { requireRequestAccess, canAccessRequest } = require('../middleware/request_access');
+
 const router = express.Router();
 
 // GET /api/notifications - Fetch current user's notifications
@@ -57,7 +59,7 @@ router.put('/read-all', authenticateToken, asyncHandler(async (req, res) => {
 }));
 
 // GET /api/notifications/meeting-status/:requestId - Check if a meeting has been scheduled for a request
-router.get('/meeting-status/:requestId', authenticateToken, asyncHandler(async (req, res) => {
+router.get('/meeting-status/:requestId', authenticateToken, requireRequestAccess, asyncHandler(async (req, res) => {
   const { requestId } = req.params;
 
   const meetingNotif = await prisma.notifications.findFirst({
@@ -93,6 +95,7 @@ router.post('/schedule-meeting', authenticateToken, asyncHandler(async (req, res
   const request = await prisma.training_requests.findUnique({ where: { req_id: request_id } });
   if (!request) return res.status(404).json({ error: 'Request not found' });
 
+  if (!canAccessRequest(req.user, request)) return res.status(403).json({ error: 'Unauthorized' });
   const senderName = `${first_name} ${last_name}`;
   const roleName = role === 'director' ? 'Director' : 'Program Manager';
   

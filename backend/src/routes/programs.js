@@ -18,8 +18,8 @@ router.get('/', asyncHandler(async (req, res) => {
 router.get('/stats', asyncHandler(async (req, res) => {
   const [programCount, acceptedCount] = await Promise.all([
     prisma.predefined_programs.count({ where: { is_active: true } }),
-    prisma.request_approvals.count({
-      where: { step: 'program_manager_final_approval', status: 'approved' }
+    prisma.agreement_documents.count({
+      where: { status: 'approved' }
     })
   ]);
 

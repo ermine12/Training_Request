@@ -39,7 +39,7 @@ const sendVerificationEmail = async (email, token) => {
     await transporter.sendMail(mailOptions);
     if (process.env.NODE_ENV !== 'production') console.log(`Verification email sent to ${email}`);
   } catch (error) {
-    console.error(`Error sending verification email to ${email}:`, error);
+    throw Object.assign(new Error('Verification email delivery failed. Retry registration to request a new link.'), { status: 503, expose: true });
   }
 };
 

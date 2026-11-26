@@ -1,6 +1,6 @@
 const multer = require('multer');
 const path = require('path');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 const fs = require('fs');
 
 // Absolute path — always points to backend/uploads/ regardless of CWD
@@ -9,6 +9,11 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+const documentExtensions = {
+  'application/pdf': '.pdf', 'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+};
+
 // Storage Configuration
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -16,7 +21,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     // Rename to a random UUID to prevent hacking and overwrites
-    const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
+    const uniqueName = `${randomUUID()}${(documentExtensions[file.mimetype] || '.bin')}`;
     cb(null, uniqueName);
   }
 });
@@ -32,7 +37,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only PDF, DOC, and DOCX are allowed.'), false);
+    cb(Object.assign(new Error('Only PDF, DOC, and DOCX are allowed.'), { status: 400 }));
   }
 };
 
@@ -51,7 +56,6 @@ const chatFileFilter = (req, file, cb) => {
     'image/png',
     'image/gif',
     'image/webp',
-    'image/svg+xml',
     // Text
     'text/plain',
     'text/csv',
@@ -63,7 +67,7 @@ const chatFileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Allowed: images, PDF, Word, Excel, text, CSV, ZIP.'), false);
+    cb(Object.assign(new Error('Unsupported attachment format.'), { status: 400 }));
   }
 };
 
@@ -72,6 +76,7 @@ const upload = multer({
   storage: storage,
   fileFilter: fileFilter,
   limits: {
+    files: 1, fields: 32, parts: 33, fieldSize: 64 * 1024,
     fileSize: 20 * 1024 * 1024 // 20MB Limit
   }
 });
@@ -81,9 +86,23 @@ const uploadChat = multer({
   storage: storage,
   fileFilter: chatFileFilter,
   limits: {
+    files: 1, fields: 32, parts: 33, fieldSize: 64 * 1024,
     fileSize: 20 * 1024 * 1024 // 20MB Limit
   }
 });
 
+// Remove files from rejected submissions after their handler has completed.
+function cleanRejectedUpload(req, res, next) {
+  res.once('finish', () => {
+    if (res.statusCode >= 400 && req.file) {
+      fs.promises.unlink(req.file.path).catch(err => {
+        if (err.code !== 'ENOENT') console.error('Could not clean up rejected upload:', err.code);
+      });
+    }
+  });
+  next();
+}
+
 module.exports = upload;
+module.exports.cleanRejectedUpload = cleanRejectedUpload;
 module.exports.uploadChat = uploadChat;

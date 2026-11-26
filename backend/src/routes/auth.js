@@ -1,6 +1,5 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -9,10 +8,17 @@ const prisma = require('../config/prisma');
 const validate = require('../middleware/validate');
 const { registerSchema, loginSchema, updateProfileSchema, changePasswordSchema } = require('../schemas/auth');
 const asyncHandler = require('express-async-handler');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, issueToken } = require('../middleware/auth');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/mailer');
 
+const { rateLimit } = require('express-rate-limit');
+const { cleanRejectedUpload } = require('../middleware/upload');
 const router = express.Router();
+const digestToken = token => 'sha256:' + crypto.createHash('sha256').update(token).digest('hex');
+router.use(['/login', '/register', '/forgot-password', '/reset-password'], rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many attempts. Please try again later.' }
+}));
 
 // Configure multer for profile pictures
 const storage = multer.diskStorage({
@@ -24,32 +30,45 @@ const storage = multer.diskStorage({
     cb(null, dir);
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'profile-' + uniqueSuffix + path.extname(file.originalname));
+    cb(null, 'profile-' + crypto.randomUUID() + imageExtensions[file.mimetype]);
   }
 });
-const upload = multer({ storage: storage });
+const imageExtensions = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp' };
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter(req, file, cb) {
+    if (!Object.hasOwn(imageExtensions, file.mimetype)) {
+      return cb(Object.assign(new Error('Choose a JPEG, PNG, GIF, or WebP image.'), { status: 400 }));
+    }
+    cb(null, true);
+  }
+});
 
 // 1. REGISTER ROUTE
 router.post('/register', validate(registerSchema), asyncHandler(async (req, res) => {
   const { first_name, last_name, phone_number, email, password } = req.body;
 
-  const existingPhone = await prisma.users.findFirst({ where: { phone_number } });
-  if (existingPhone) {
-    res.status(409);
-    throw new Error('This phone number is already registered to another user.');
-  }
-
   const existingUser = await prisma.users.findUnique({ where: { email } });
   if (existingUser) {
-    res.status(409);
-    throw new Error('An account with this email already exists.');
+    if (!existingUser.is_active && existingUser.verification_token && await bcrypt.compare(password, existingUser.password_hash)) {
+      const token = crypto.randomBytes(32).toString('hex');
+      await prisma.users.update({
+        where: { user_id: existingUser.user_id, verification_token: existingUser.verification_token },
+        data: { verification_token: digestToken(token) }
+      });
+      await sendVerificationEmail(email, token);
+      return res.json({ message: 'Please check your email for a new verification link.' });
+    }
+    return res.status(409).json({ error: 'An account with this email already exists.' });
   }
+  const existingPhone = await prisma.users.findFirst({ where: { phone_number }, select: { user_id: true } });
+  if (existingPhone) return res.status(409).json({ error: 'This phone number is already registered to another user.' });
 
   const passwordHash = await bcrypt.hash(password, 10);
   const verificationToken = crypto.randomBytes(32).toString('hex');
   
-  const user = await prisma.users.create({
+  await prisma.users.create({
     data: { 
       first_name, 
       last_name, 
@@ -58,7 +77,7 @@ router.post('/register', validate(registerSchema), asyncHandler(async (req, res)
       password_hash: passwordHash, 
       role: 'client',
       is_active: false,
-      verification_token: verificationToken
+      verification_token: digestToken(verificationToken)
     },
     select: { user_id: true, first_name: true, last_name: true, email: true, role: true, is_active: true }
   });
@@ -83,21 +102,13 @@ router.post('/login', validate(loginSchema), asyncHandler(async (req, res) => {
     throw new Error('Account is not verified or has been deactivated. Please check your email for the verification link.');
   }
 
-  const token = jwt.sign({ user_id: user.user_id, role: user.role, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
-  const { password_hash, ...userWithoutPassword } = user;
+  const token = issueToken(user);
+  const { password_hash, verification_token, reset_token, reset_token_expiry, ...userWithoutPassword } = user;
   res.json({ token, user: userWithoutPassword, requires_password_change: user.requires_password_change });
 }));
 
 // 3. ME ROUTE
-router.get('/me', authenticateToken, asyncHandler(async (req, res) => {
-  const user = await prisma.users.findUnique({ where: { user_id: req.user.user_id } });
-  if (!user) {
-    res.status(404);
-    throw new Error('User not found');
-  }
-  const { password_hash, ...userWithoutPassword } = user;
-  res.json(userWithoutPassword);
-}));
+router.get('/me', authenticateToken, (req, res) => res.json(req.user));
 
 // 4. UPDATE PROFILE ROUTE
 router.put('/profile', authenticateToken, validate(updateProfileSchema), asyncHandler(async (req, res) => {
@@ -136,28 +147,29 @@ router.put('/password', authenticateToken, validate(changePasswordSchema), async
     throw new Error('Incorrect current password');
   }
 
+  if (current_password === new_password) return res.status(400).json({ error: 'Choose a different new password.' });
   const newPasswordHash = await bcrypt.hash(new_password, 10);
   
   await prisma.users.update({
-    where: { user_id },
+    where: { user_id, password_hash: user.password_hash },
     data: { 
-      password_hash: newPasswordHash,
+      password_hash: newPasswordHash, reset_token: null, reset_token_expiry: null,
       requires_password_change: false
     }
   });
 
-  res.json({ message: "Password changed successfully" });
+  res.json({ message: "Password changed successfully", token: issueToken({ ...user, password_hash: newPasswordHash }) });
 }));
 
 // 6. PROFILE PICTURE UPLOAD ROUTE
-router.post('/profile/picture', authenticateToken, upload.single('profile_picture'), asyncHandler(async (req, res) => {
+router.post('/profile/picture', authenticateToken, cleanRejectedUpload, upload.single('profile_picture'), asyncHandler(async (req, res) => {
   if (!req.file) {
     res.status(400);
     throw new Error('No file uploaded');
   }
 
   const user_id = req.user.user_id;
-  const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+  const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3001}`;
   const pictureUrl = `${baseUrl}/uploads/profiles/${req.file.filename}`;
 
   await prisma.users.update({
@@ -172,27 +184,16 @@ router.post('/profile/picture', authenticateToken, upload.single('profile_pictur
 router.get('/verify-email', asyncHandler(async (req, res) => {
   const { token } = req.query;
   
-  if (!token) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
     res.status(400);
     throw new Error('Invalid verification token');
   }
 
-  const user = await prisma.users.findFirst({
-    where: { verification_token: token }
+  const { count } = await prisma.users.updateMany({
+    where: { verification_token: { in: [digestToken(token), token] } },
+    data: { is_active: true, verification_token: null }
   });
-
-  if (!user) {
-    res.status(400);
-    throw new Error('Invalid or expired verification token');
-  }
-
-  await prisma.users.update({
-    where: { user_id: user.user_id },
-    data: {
-      is_active: true,
-      verification_token: null
-    }
-  });
+  if (!count) return res.status(400).json({ error: 'Invalid or expired verification token' });
 
   res.json({ message: 'Email verified successfully! You can now log in.' });
 }));
@@ -200,7 +201,7 @@ router.get('/verify-email', asyncHandler(async (req, res) => {
 // 8. FORGOT PASSWORD
 router.post('/forgot-password', asyncHandler(async (req, res) => {
   const { email } = req.body;
-  if (!email) {
+  if (typeof email !== 'string' || !loginSchema.shape.email.safeParse(email).success) {
     res.status(400);
     throw new Error('Email is required');
   }
@@ -217,7 +218,7 @@ router.post('/forgot-password', asyncHandler(async (req, res) => {
   await prisma.users.update({
     where: { user_id: user.user_id },
     data: {
-      reset_token: resetToken,
+      reset_token: digestToken(resetToken),
       reset_token_expiry: resetTokenExpiry
     }
   });
@@ -231,19 +232,16 @@ router.post('/forgot-password', asyncHandler(async (req, res) => {
 router.post('/reset-password', asyncHandler(async (req, res) => {
   const { token, new_password } = req.body;
   
-  if (!token || !new_password) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
     res.status(400);
     throw new Error('Token and new password are required');
   }
 
-  if (new_password.length < 8) {
-    res.status(400);
-    throw new Error('Password must be at least 8 characters long');
-  }
+  changePasswordSchema.shape.new_password.parse(new_password);
 
   const user = await prisma.users.findFirst({
     where: {
-      reset_token: token,
+      reset_token: { in: [digestToken(token), token] },
       reset_token_expiry: { gt: new Date() } // Ensure token hasn't expired
     }
   });
@@ -255,8 +253,8 @@ router.post('/reset-password', asyncHandler(async (req, res) => {
 
   const passwordHash = await bcrypt.hash(new_password, 10);
 
-  await prisma.users.update({
-    where: { user_id: user.user_id },
+  const { count } = await prisma.users.updateMany({
+    where: { user_id: user.user_id, reset_token: { in: [digestToken(token), token] }, reset_token_expiry: { gt: new Date() } },
     data: {
       password_hash: passwordHash,
       reset_token: null,
@@ -265,6 +263,7 @@ router.post('/reset-password', asyncHandler(async (req, res) => {
     }
   });
 
+  if (!count) return res.status(400).json({ error: 'Invalid or expired reset token' });
   res.json({ message: 'Password has been reset successfully. You can now log in.' });
 }));
 

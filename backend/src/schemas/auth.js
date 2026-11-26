@@ -18,7 +18,7 @@ const registerSchema = z.object({
     .regex(ethiopianPhoneRegex, "Must be a valid Ethiopian phone number (e.g. 09... or +251...)"),
   email: z.string().email("Invalid email format"),
   password: z.string()
-    .min(8, "Password must be at least 8 characters long")
+    .min(8, "Password must be at least 8 characters long").max(72, "Password must be at most 72 characters")
     .regex(passwordRegex, "Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character"),
 });
 
@@ -41,7 +41,7 @@ const updateProfileSchema = z.object({
 const changePasswordSchema = z.object({
   current_password: z.string().min(1, "Current password is required"),
   new_password: z.string()
-    .min(8, "Password must be at least 8 characters long")
+    .min(8, "Password must be at least 8 characters long").max(72, "Password must be at most 72 characters")
     .regex(passwordRegex, "Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character"),
 });
 

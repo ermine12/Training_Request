@@ -6,35 +6,23 @@ export default function RosterPanel({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
+  const availableRoles = {
+    admin: ['director', 'program_manager', 'staff'],
+    director: ['program_manager', 'staff'],
+    program_manager: ['staff']
+  }[user?.role] || [];
   // Form State
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
     phone_number: '',
     email: '',
-    role: ''
+    role: availableRoles[0] || ''
   });
   
   const [actionLoading, setActionLoading] = useState(false);
   const [successData, setSuccessData] = useState(null);
   const [updateMessage, setUpdateMessage] = useState('');
-
-  // Available roles to create based on hierarchy
-  const availableRoles = [];
-  if (user?.role === 'admin') {
-    availableRoles.push('director', 'program_manager', 'staff');
-  } else if (user?.role === 'director') {
-    availableRoles.push('program_manager', 'staff');
-  } else if (user?.role === 'program_manager') {
-    availableRoles.push('staff');
-  }
-
-  // Set default role selection
-  useEffect(() => {
-    if (availableRoles.length > 0 && !formData.role) {
-      setFormData(prev => ({ ...prev, role: availableRoles[0] }));
-    }
-  }, [user, availableRoles, formData.role]);
 
   const fetchUsers = async () => {
     setLoading(true);

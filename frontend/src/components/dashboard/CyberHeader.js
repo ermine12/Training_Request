@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { handleFetch } from '@/lib/api';
@@ -85,7 +86,7 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
   return (
     <nav className="topnav relative z-50">
       <a href="#" className="tn-logo" onClick={(e) => e.preventDefault()} style={{ padding: 0, background: 'none', border: 'none' }}>
-        <img
+        <Image width={501} height={498} sizes="100px"
           src="/logo-transparent.png"
           alt="SSGI"
           style={{ height: '60px', width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.05))' }}
@@ -205,7 +206,7 @@ export default function CyberHeader({ activeTab, setActiveTab, user }) {
             style={{ cursor: 'pointer', overflow: 'hidden', padding: 0 }}
           >
             {user?.profile_picture ? (
-              <img
+              <Image unoptimized width={96} height={96}
                 src={user.profile_picture}
                 alt="Profile"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}

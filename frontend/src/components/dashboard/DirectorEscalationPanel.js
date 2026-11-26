@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { handleFetch } from '@/lib/api';
 
 export default function DirectorEscalationPanel({ user }) {
@@ -8,23 +8,21 @@ export default function DirectorEscalationPanel({ user }) {
   const [directorComment, setDirectorComment] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchEscalations = async () => {
+  const fetchEscalations = useCallback(async () => {
     try {
       setLoading(true);
       const res = await handleFetch('/escalations/pending');
       const list = res.escalations || [];
       setEscalations(list);
-      if (list.length > 0 && !selectedEscalation) {
-        setSelectedEscalation(list[0]);
-      }
+      setSelectedEscalation(previous => list.find(item => item.escalation_id === previous?.escalation_id) || list[0] || null);
     } catch (err) {
       console.error('Failed to fetch escalations', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { fetchEscalations(); }, []);
+  useEffect(() => { fetchEscalations(); }, [fetchEscalations]);
 
   const handleDecision = async (action) => {
     if (!directorComment.trim()) return alert('Please add a comment before deciding.');
@@ -132,7 +130,7 @@ export default function DirectorEscalationPanel({ user }) {
               {selectedEscalation.pm_comment && (
                 <div className="bg-ink2 border border-gold/20 rounded-2xl p-6">
                   <p className="text-[10px] font-extrabold text-muted uppercase tracking-[2px] mb-3">
-                    Program Manager's Comment
+                    Program Manager&apos;s Comment
                   </p>
                   <p className="text-cream leading-relaxed">{selectedEscalation.pm_comment}</p>
                 </div>
@@ -145,7 +143,7 @@ export default function DirectorEscalationPanel({ user }) {
                 Your Final Ruling
               </h3>
               <p className="text-muted text-sm mb-5">
-                <strong className="text-red-400">Approve Rejection</strong> — The client's request is officially declined and they are notified.
+                <strong className="text-red-400">Approve Rejection</strong> — The client&apos;s request is officially declined and they are notified.
                 <br />
                 <strong className="text-gold">Return to Negotiate</strong> — Staff and PM are instructed to resume negotiations. Client sees no change.
               </p>

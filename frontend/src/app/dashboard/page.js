@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { handleFetch } from '@/lib/api';
 import { Suspense } from 'react';
@@ -44,7 +44,7 @@ function DashboardInner() {
 
   const [activeTab, setActiveTab] = useState(getInitialTab); 
 
-  const fetchUser = async () => {
+  const fetchUser = useCallback(async () => {
     try {
       const data = await handleFetch('/me');
       setUser(data);
@@ -65,11 +65,11 @@ function DashboardInner() {
     } finally { 
       setLoading(false); 
     }
-  };
+  }, [router, searchParams]);
 
   useEffect(() => {
     fetchUser();
-  }, [router]);
+  }, [fetchUser]);
 
   if (loading || !user) return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#f8f9fa]">
@@ -105,7 +105,7 @@ function DashboardInner() {
           {activeTab === 'profile' && <DashboardProfile user={user} onProfileUpdated={fetchUser} />}
           
           {activeTab.startsWith('pm_') && <ProgramManagerWorkspace user={user} activeTab={activeTab} />}
-          {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} />}
+          {activeTab.startsWith('staff_') && <StaffWorkspace user={user} activeTab={activeTab} setActiveTab={setActiveTab} />}
         </div>
       </div>
     </>

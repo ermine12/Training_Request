@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { handleFetch } from '@/lib/api';
 import VerticalStepper from './VerticalStepper';
 import DownloadAttachment from './DownloadAttachment';
@@ -27,7 +27,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
   const [meetingScheduled, setMeetingScheduled] = useState(false);
   const [meetingInfo, setMeetingInfo] = useState(null);
 
-  const fetchWorkspaceData = async () => {
+  const fetchWorkspaceData = useCallback(async () => {
     try {
       setLoading(true);
       const [reqData, staffData] = await Promise.all([
@@ -62,11 +62,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
       setRequests(filteredReqs);
       setStaffMembers(staffData.users || []);
       
-      if (filteredReqs.length > 0 && !selectedReqId) {
-        setSelectedReqId(filteredReqs[0].req_id);
-      } else if (filteredReqs.length === 0) {
-        setSelectedReqId(null);
-      }
+      setSelectedReqId(previous => filteredReqs.some(item => item.req_id === previous) ? previous : filteredReqs[0]?.req_id || null);
 
       // Fetch pending escalations for PM tab
       if (activeTab === 'pm_escalations') {
@@ -83,12 +79,12 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchWorkspaceData();
     setSelectedReqId(null); // reset selection on tab change
-  }, [activeTab]);
+  }, [fetchWorkspaceData]);
 
   // Fetch milestones when a request is selected
   useEffect(() => {
@@ -329,7 +325,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                     <div className="sc-title">Your Decision</div>
                   </div>
                   <div className="sc-body mb-5">
-                    Review the staff's reasoning and either escalate this to the Director or return it to the staff for further negotiation.
+                    Review the staff&apos;s reasoning and either escalate this to the Director or return it to the staff for further negotiation.
                   </div>
                   
                   <div className="mb-5">
@@ -468,7 +464,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                   </div>
                   <div className="info-card" style={{ gridColumn: 'span 2' }}>
                     <div className="ic-label">Tea Break Responsibility</div>
-                    <div className="ic-val">{selectedReq.tea_break === 'ssig' ? 'Provided by SSIG' : selectedReq.tea_break === 'client' ? 'Managed by Your Team' : 'Not specified'}</div>
+                    <div className="ic-val">{selectedReq.tea_break === 'SSIG' ? 'Provided by SSIG' : selectedReq.tea_break === 'Them' ? 'Managed by Your Team' : 'Not specified'}</div>
                   </div>
                 </div>
 
@@ -692,7 +688,7 @@ export default function ProgramManagerWorkspace({ user, activeTab = 'pm_assign' 
                     {selectedReq.request_approvals?.[0]?.comments && (
                       <div className="mb-5 p-4 rounded bg-blue-900/10 border border-blue-500/20 text-blue-100">
                         <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-2">Message from Staff</div>
-                        <div className="text-[13px] leading-relaxed italic">"{selectedReq.request_approvals[0].comments}"</div>
+                        <div className="text-[13px] leading-relaxed italic">&quot;{selectedReq.request_approvals[0].comments}&quot;</div>
                       </div>
                     )}
 

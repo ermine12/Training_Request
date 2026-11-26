@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { handleFetch } from '@/lib/api';
-// import ChatHub from './ChatHub'; // [OLD - replaced by DiscussionHub]
 
 const STEPS = [
   'Request Submitted',

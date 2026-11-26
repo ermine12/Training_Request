@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { handleFetch } from '@/lib/api';
 
@@ -87,7 +88,7 @@ export default function DashboardProfile({ user, onProfileUpdated }) {
               title="Click to change photo"
             >
               {localUser?.profile_picture ? (
-                <img src={localUser.profile_picture} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+                <Image unoptimized width={96} height={96} src={localUser.profile_picture} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
               ) : (
                 <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: 'linear-gradient(135deg, var(--dash-gold), #a87820)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', fontWeight: 900, color: '#000' }}>
                   {initials}

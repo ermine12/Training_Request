@@ -1,32 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { handleFetch } from '@/lib/api';
-// import ChatHub from './ChatHub'; // [OLD - replaced by DiscussionHub]
 import DiscussionHub from './DiscussionHub';
-import VerticalStepper from './VerticalStepper';
 import DownloadAttachment from './DownloadAttachment';
 
-export default function StaffWorkspace({ user, initialActiveTab = 'staff_active' }) {
+export default function StaffWorkspace({ user, activeTab = 'staff_active', setActiveTab }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
   const [selectedReqId, setSelectedReqId] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [agreementStatus, setAgreementStatus] = useState(null);
-  const [milestones, setMilestones] = useState([]);
   
   // Escalation Modal State
   const [showRejectionModal, setShowRejectionModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   
-  const [activeTab, setActiveTab] = useState(initialActiveTab); // staff_active, staff_submit, staff_history
   const [staffMessage, setStaffMessage] = useState('');
   const [finalDocument, setFinalDocument] = useState(null);
   
   // Local state for toggling the upload form inside the active tab
   const [isPreparingProposal, setIsPreparingProposal] = useState(false);
 
-  const fetchWorkspaceData = async (showLoader = true) => {
+  const fetchWorkspaceData = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
     try {
       const data = await handleFetch('/requests');
@@ -36,14 +31,13 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
         const isNegotiating = approval && approval.step === 'staff_client_agreement' && approval.status === 'pending';
         const agrDoc = r.agreement_documents;
         const hasAgreement = agrDoc && agrDoc.status === 'pending_signature';
-        const isSigned = agrDoc && (agrDoc.status === 'signed' || agrDoc.status === 'approved');
         
         if (activeTab === 'staff_active') {
           // In negotiation, no draft proposed yet
           return isNegotiating && !hasAgreement;
         } else if (activeTab === 'staff_submit') {
           // Draft proposed, waiting for signatures
-          return isNegotiating && hasAgreement;
+          return hasAgreement && approval?.status !== 'rejected';
         } else if (activeTab === 'staff_history') {
           // Completed (approved/signed) OR rejected/terminated by anyone
           const agrDoc = r.agreement_documents;
@@ -54,85 +48,33 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
             && approval.step !== 'director_approval' 
             && approval.step !== 'staff_assignment'
             && !isNegotiating;
-          return isCompleted || isRejected || clientRejected || isPastNegotiation;
+          return isCompleted || isRejected || clientRejected || (isPastNegotiation && !hasAgreement);
         }
         return false;
       });
       
       setRequests(filteredReqs);
       
-      if (filteredReqs.length > 0 && !selectedReqId) {
-        setSelectedReqId(filteredReqs[0].req_id);
-      } else if (filteredReqs.length === 0) {
-        setSelectedReqId(null);
-      }
+      setSelectedReqId(previous => filteredReqs.some(item => item.req_id === previous)
+        ? previous : filteredReqs[0]?.req_id || null);
     } catch (err) {
       setError(err.message);
     } finally {
       if (showLoader) setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     setIsPreparingProposal(false);
     fetchWorkspaceData();
     setSelectedReqId(null);
-  }, [activeTab]);
+  }, [fetchWorkspaceData]);
 
-  // Fetch agreement status & milestones for selected request
   useEffect(() => {
-    if (selectedReqId) {
-      const req = requests.find(r => r.req_id === selectedReqId);
-      setAgreementStatus(req?.agreement_documents || null);
-      setIsPreparingProposal(false); // reset when switching requests
-      
-      handleFetch(`/negotiation/${selectedReqId}/milestones`)
-        .then(res => {
-          if (res.milestones) setMilestones(res.milestones);
-        })
-        .catch(err => console.error('Milestones error', err));
-    } else {
-      setMilestones([]);
-      setAgreementStatus(null);
-    }
-  }, [selectedReqId, requests]);
-
-  const toggleMilestone = async (milestoneId, currentStatus) => {
-    const targetMilestone = milestones.find(m => m.milestone_id === milestoneId);
-    if (!targetMilestone) return;
-
-    const newStatus = currentStatus === 'agreed' ? 'pending' : 'agreed';
-
-    // Enforce: Schedule must be agreed before Contract Sign-off
-    if (newStatus === 'agreed' && targetMilestone.title === 'Contract Sign-off') {
-      const scheduleMilestone = milestones.find(m => m.title === 'Logistics & Schedule');
-      if (scheduleMilestone && scheduleMilestone.status !== 'agreed') {
-        alert('You must agree on Logistics & Schedule before approving Contract Sign-off.');
-        return;
-      }
-    }
-
-    if (newStatus === 'pending' && targetMilestone.title === 'Logistics & Schedule') {
-      const signoffMilestone = milestones.find(m => m.title === 'Contract Sign-off');
-      if (signoffMilestone && signoffMilestone.status === 'agreed') {
-        alert('You cannot revert Logistics & Schedule to pending while Contract Sign-off is agreed.');
-        return;
-      }
-    }
-
-    try {
-      await handleFetch(`/negotiation/milestones/${milestoneId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-      // Refresh milestones
-      const res = await handleFetch(`/negotiation/${selectedReqId}/milestones`);
-      if (res.milestones) setMilestones(res.milestones);
-    } catch (err) {
-      alert("Failed to update milestone: " + err.message);
-    }
-  };
+    setIsPreparingProposal(false);
+    setFinalDocument(null);
+    setStaffMessage('');
+  }, [selectedReqId]);
 
   const handleInitiateRejection = async () => {
     if (!rejectionReason.trim()) return alert("Please provide a reason.");
@@ -169,7 +111,7 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
       }
 
       const token = localStorage.getItem('token');
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
       
       const response = await fetch(`${apiUrl}/agreements/${selectedReqId}/submit-clearance`, {
         method: 'POST',
@@ -184,7 +126,6 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
         throw new Error(errorData.error || 'Failed to submit clearance');
       }
 
-      await fetchWorkspaceData(false);
       setStaffMessage('');
       setFinalDocument(null);
       setIsPreparingProposal(false);
@@ -307,7 +248,7 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
                 </div>
                 <div className="dh-meta-item">
                   <div className="dh-meta-label">Tea Break</div>
-                  <div className="dh-meta-val">{selectedReq.tea_break === 'ssig' ? 'Provided by SSIG' : selectedReq.tea_break === 'client' ? 'Managed by Client' : 'N/A'}</div>
+                  <div className="dh-meta-val">{selectedReq.tea_break === 'SSIG' ? 'Provided by SSIG' : selectedReq.tea_break === 'Them' ? 'Managed by Client' : 'N/A'}</div>
                 </div>
               </div>
             </div>
@@ -434,11 +375,11 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
                       <span className="text-3xl">📝</span>
                     </div>
                     <div className="sc-title text-[20px] mb-4">
-                      Clearance Pending
+                      {selectedReq.agreement_documents?.program_manager_approved ? 'Awaiting Client Decision' : 'Clearance Pending'}
                     </div>
                     <div className="w-full max-w-lg mx-auto bg-[var(--dash-greenbg)] border border-[var(--dash-green)] p-6 rounded mt-4">
                       <div className="text-[var(--dash-green)] font-bold text-lg mb-2">✓ Submitted Successfully</div>
-                      <p className="text-[var(--dash-ink)] text-sm">The final proposal has been sent to the Program Manager and Director for clearance. Awaiting their review.</p>
+                      <p className="text-[var(--dash-ink)] text-sm">{selectedReq.agreement_documents?.program_manager_approved ? 'The proposal is ready for the client to accept or decline.' : 'The final proposal has been sent to the Program Manager and Director for clearance.'}</p>
                     </div>
                   </div>
                 )}
@@ -458,15 +399,6 @@ export default function StaffWorkspace({ user, initialActiveTab = 'staff_active'
                 )}
               </div>
               
-              {/* Right Sidebar: Stepper */}
-              {/* <div className="w-[280px] shrink-0 border-l border-[var(--dash-border)]">
-                <VerticalStepper 
-                  request={selectedReq}
-                  currentApproval={selectedReq.request_approvals?.[0]}
-                  milestones={milestones}
-                  onToggleMilestone={activeTab === 'staff_active' ? toggleMilestone : undefined}
-                />
-              </div> */}
             </div>
           </>
         )}

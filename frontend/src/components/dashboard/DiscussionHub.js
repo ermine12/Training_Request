@@ -1,28 +1,6 @@
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
-import { handleFetch } from '@/lib/api';
-
-/**
- * DiscussionHub — replaces the old full ChatHub.
- *
- * NEW WORKFLOW:
- *   - Staff:  Can send a text message (request/note) to the client.
- *             Can see any files the client has uploaded in response.
- *   - Client: Can read the staff's latest message/note.
- *             Can ONLY respond by uploading a file (no free-text replies).
- *
- * The underlying data model (chat_history + message_attachments) is reused
- * unchanged from the old chat system — only the UI behaviour is restricted.
- *
- * OLD ChatHub.js is kept as-is for reference but is no longer rendered anywhere.
- */
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
-
-function getFileUrl(attachmentId, download = false) {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : '';
-  return `${API_BASE}/chat/attachments/${attachmentId}?token=${encodeURIComponent(token)}${download ? '&download=1' : ''}`;
-}
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { downloadAttachment, handleFetch } from '@/lib/api';
 
 function fileIcon(mimeType) {
   if (!mimeType) return '📎';
@@ -47,34 +25,18 @@ export default function DiscussionHub({ requestId, currentUserId, userRole }) {
 
   const [viewLoadingId, setViewLoadingId] = useState(null);
 
-  const handleViewFile = async (attachmentId, e) => {
-    if (e) e.preventDefault();
-    const newWindow = window.open('', '_blank');
-    if (newWindow) {
-      newWindow.document.write('<body style="background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-family:sans-serif;height:100vh;margin:0;">Loading document securely...</body>');
-    }
-    setViewLoadingId(attachmentId);
+  const openFile = async (attachment, preview = false) => {
+    setViewLoadingId(attachment.attachment_id);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE}/chat/attachments/${attachmentId}?token=${encodeURIComponent(token)}`);
-      if (!res.ok) throw new Error('Failed to load file');
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      if (newWindow) {
-        newWindow.location.href = url;
-      } else {
-        window.open(url, '_blank');
-      }
-    } catch (err) {
-      if (newWindow) newWindow.close();
-      alert('Could not load file for viewing: ' + err.message);
+      await downloadAttachment('/chat/attachments/' + attachment.attachment_id,
+        attachment.file_name, preview ? attachment.mime_type : undefined);
     } finally {
       setViewLoadingId(null);
     }
   };
 
   // ── Fetch messages ──────────────────────────────────────────────────
-  const fetchMessages = async (showLoading = false) => {
+  const fetchMessages = useCallback(async (showLoading = false) => {
     if (showLoading) setLoading(true);
     try {
       const data = await handleFetch(`/chat/${requestId}`);
@@ -84,7 +46,7 @@ export default function DiscussionHub({ requestId, currentUserId, userRole }) {
     } finally {
       if (showLoading) setLoading(false);
     }
-  };
+  }, [requestId]);
 
   useEffect(() => {
     fetchMessages(true);
@@ -93,7 +55,7 @@ export default function DiscussionHub({ requestId, currentUserId, userRole }) {
       if (document.visibilityState === 'visible') fetchMessages(false);
     }, 5000);
     return () => clearInterval(id);
-  }, [requestId]);
+  }, [fetchMessages]);
 
   // ── Derived data ────────────────────────────────────────────────────
   // All messages sent by staff (text notes)
@@ -228,12 +190,12 @@ export default function DiscussionHub({ requestId, currentUserId, userRole }) {
                     </div>
                     <div className="flex flex-col gap-2 shrink-0">
 
-                      <a
-                        href={getFileUrl(att.attachment_id, true)}
+                      <button type="button"
+                        onClick={() => openFile(att)}
                         className="dash-btn btn-outline px-3 py-1 text-[11px]"
                       >
                         Download
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))
@@ -350,18 +312,18 @@ export default function DiscussionHub({ requestId, currentUserId, userRole }) {
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button
-                        onClick={(e) => handleViewFile(att.attachment_id, e)}
+                        onClick={() => openFile(att, true)}
                         disabled={viewLoadingId === att.attachment_id}
                         className="text-[11px] text-[#C9822B] font-semibold hover:underline disabled:opacity-50"
                       >
                         {viewLoadingId === att.attachment_id ? 'Loading...' : 'View'}
                       </button>
-                      <a
-                        href={getFileUrl(att.attachment_id, true)}
+                      <button type="button"
+                        onClick={() => openFile(att)}
                         className="text-[11px] text-[#C9822B] font-semibold hover:underline"
                       >
                         Download
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))

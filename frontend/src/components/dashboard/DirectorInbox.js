@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { handleFetch } from '@/lib/api';
 import VerticalStepper from './VerticalStepper';
 import DownloadAttachment from './DownloadAttachment';
@@ -24,7 +24,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
   const [meetingScheduled, setMeetingScheduled] = useState(false);
   const [meetingInfo, setMeetingInfo] = useState(null);
 
-  const fetchInboxData = async () => {
+  const fetchInboxData = useCallback(async () => {
     try {
       setLoading(true);
       if (activeTab === 'director_escalations') {
@@ -34,11 +34,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
           escalation: esc
         }));
         setRequests(pendingReqs);
-        if (pendingReqs.length > 0 && !selectedReqId) {
-          setSelectedReqId(pendingReqs[0].req_id);
-        } else if (pendingReqs.length === 0) {
-          setSelectedReqId(null);
-        }
+        setSelectedReqId(previous => pendingReqs.some(item => item.req_id === previous) ? previous : pendingReqs[0]?.req_id || null);
       } else {
         const [reqData, staffData] = await Promise.all([
           handleFetch('/requests'),
@@ -69,23 +65,19 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
         setRequests(pendingReqs);
         setProgramManagers(staffData.users || []);
         
-        if (pendingReqs.length > 0 && !selectedReqId) {
-          setSelectedReqId(pendingReqs[0].req_id);
-        } else if (pendingReqs.length === 0) {
-          setSelectedReqId(null);
-        }
+        setSelectedReqId(previous => pendingReqs.some(item => item.req_id === previous) ? previous : pendingReqs[0]?.req_id || null);
       }
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchInboxData();
     setSelectedReqId(null);
-  }, [activeTab]);
+  }, [fetchInboxData]);
 
   // Fetch milestones when a request is selected
   useEffect(() => {
@@ -350,7 +342,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                   </div>
                   <div className="info-card">
                     <div className="ic-label">Tea Break Responsibility</div>
-                    <div className="ic-val">{selectedReq.tea_break === 'ssig' ? 'Provided by SSIG' : selectedReq.tea_break === 'client' ? 'Managed by Your Team' : 'Not specified'}</div>
+                    <div className="ic-val">{selectedReq.tea_break === 'SSIG' ? 'Provided by SSIG' : selectedReq.tea_break === 'Them' ? 'Managed by Your Team' : 'Not specified'}</div>
                   </div>
                 </div>
 
@@ -503,7 +495,7 @@ export default function DirectorInbox({ user, activeTab = 'inbox' }) {
                     {selectedReq.request_approvals?.[0]?.comments && (
                       <div className="mb-5 p-4 rounded bg-blue-900/10 border border-blue-500/20 text-blue-100">
                         <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-2">Message from Staff</div>
-                        <div className="text-[13px] leading-relaxed italic">"{selectedReq.request_approvals[0].comments}"</div>
+                        <div className="text-[13px] leading-relaxed italic">&quot;{selectedReq.request_approvals[0].comments}&quot;</div>
                       </div>
                     )}
 

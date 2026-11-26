@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PublicNav from '@/components/public/PublicNav';
@@ -44,7 +45,7 @@ export default function ProfilePage() {
 
     setPasswordStatus({ loading: true, error: null, success: false });
     try {
-      await handleFetch('/auth/password', {
+      await handleFetch('/password', {
         method: 'PUT',
         body: JSON.stringify({
           current_password: passwordData.current_password,
@@ -131,7 +132,7 @@ export default function ProfilePage() {
                 >
                   <div className="w-32 h-32 rounded-full bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center text-4xl font-bold text-[#C9822B] transition-transform duration-300 group-hover:scale-105">
                     {user.profile_picture ? (
-                      <img src={user.profile_picture} alt="Profile" className="w-full h-full object-cover" />
+                      <Image unoptimized width={96} height={96} src={user.profile_picture} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
                       <>{user.first_name ? user.first_name.charAt(0).toUpperCase() : 'U'}</>
                     )}

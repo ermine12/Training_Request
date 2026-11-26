@@ -8,14 +8,6 @@ import { handleFetch } from '@/lib/api';
 import PublicNav from '@/components/public/PublicNav';
 import './landing.css';
 
-export default function Home() {
-  const router = useRouter();
-  const [programs, setPrograms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ programCount: null, acceptedCount: null });
-  const [currentBgIndex, setCurrentBgIndex] = useState(0);
-  const scrollContainerRef = useRef(null);
-
   const heroBgs = [
     '/IMG_20260606_231143_297.jpg',
     '/IMG_20260606_231241_351.jpg',
@@ -28,27 +20,6 @@ export default function Home() {
     '/IMG_20260606_231247_336.jpg',
   ];
 
-  const scrollPrograms = (direction) => {
-    if (scrollContainerRef.current) {
-      const scrollAmount = direction === 'left' ? -400 : 400;
-      scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
-
-  // Auto-redirect logged-in internal users to /dashboard
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        if (payload.role && payload.role !== 'client') {
-          router.push('/dashboard');
-        }
-      } catch (e) {}
-    }
-  }, [router]);
-
-  // Static fallback catalog shown when backend is unavailable or empty
   const staticPrograms = [
     {
       id: 1,
@@ -100,6 +71,35 @@ export default function Home() {
     },
   ];
 
+export default function Home() {
+  const router = useRouter();
+  const [programs, setPrograms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({ programCount: null, acceptedCount: null });
+  const [currentBgIndex, setCurrentBgIndex] = useState(0);
+  const scrollContainerRef = useRef(null);
+
+  const scrollPrograms = (direction) => {
+    if (scrollContainerRef.current) {
+      const scrollAmount = direction === 'left' ? -400 : 400;
+      scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  // Auto-redirect logged-in internal users to /dashboard
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload.role && payload.role !== 'client') {
+          router.push('/dashboard');
+        }
+      } catch (e) {}
+    }
+  }, [router]);
+
+  // Static fallback catalog shown when backend is unavailable or empty
   useEffect(() => {
     const fetchPrograms = async () => {
       try {
@@ -111,8 +111,7 @@ export default function Home() {
             image: staticPrograms[idx % staticPrograms.length].image,
           })));
         } else {
-          // Backend returned empty — show static catalog
-          setPrograms(staticPrograms);
+          setPrograms([]);
         }
       } catch (error) {
         console.warn("Backend unavailable, showing static catalog:", error.message);
@@ -135,7 +134,7 @@ export default function Home() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'}/programs/stats`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/programs/stats`);
         if (res.ok) {
           const data = await res.json();
           setStats({ programCount: data.programCount, acceptedCount: data.acceptedCount });
@@ -210,7 +209,7 @@ export default function Home() {
       <section className="hero" style={{ position: 'relative' }}>
           {/* Crossfading background images */}
           {heroBgs.map((bg, idx) => (
-            <img
+            <Image fill sizes="100vw" priority={idx === 0}
               key={bg}
               src={bg}
               alt=""
@@ -282,6 +281,8 @@ export default function Home() {
             <div className="flex justify-center items-center min-h-[300px]">
               <div className="w-12 h-12 border-4 border-[#C9822B] border-t-transparent rounded-full animate-spin"></div>
             </div>
+          ) : programs.length === 0 ? (
+            <p>No programs are currently listed. <Link href="/apply">Request custom training</Link></p>
           ) : (
             <div style={{ position: 'relative' }}>
               {/* Left hover zone */}
@@ -299,10 +300,10 @@ export default function Home() {
               </div>
 
               <div className="programs-grid" ref={scrollContainerRef} style={{ width: '100%', minWidth: 0 }}>
-                  {(programs && programs.length > 0 ? programs : staticPrograms).map((program, idx) => (
-                    <Link href={`/apply?program=${program.id}`} key={program.id} className="program-card" style={{ display: 'block', textDecoration: 'none' }}>
+                  {programs.map((program, idx) => (
+                    <Link href={typeof program.id === 'string' ? `/apply?program=${program.id}` : '/apply'} key={program.id} className="program-card" style={{ display: 'block', textDecoration: 'none' }}>
                         <div className="card-img-container">
-                            <img src={program.image || fallbackImages[idx % fallbackImages.length]} alt={program.title} className="card-img" />
+                            <Image fill sizes="(max-width: 640px) 85vw, 380px" src={program.image || fallbackImages[idx % fallbackImages.length]} alt={program.title} className="card-img" />
                         </div>
                         <div className="card-content">
                             <div className="card-meta">{program.field} &middot; {program.standard_duration}</div>
@@ -344,7 +345,7 @@ export default function Home() {
               <div className="section-subtitle">Tailored Education</div>
               <h2 className="section-title serif" style={{ marginBottom: '24px' }}>Need a Custom Curriculum?</h2>
               <p style={{ fontSize: '17px', color: 'var(--text-gray)', lineHeight: '1.8', marginBottom: '40px' }}>
-                  Work directly with our institute experts to build a training programme that fits your organisation's exact needs. We offer cutting-edge instruction in Space Science, GIS, Remote Sensing, and more — customized exclusively for your operations.
+                  Work directly with our institute experts to build a training programme that fits your organisation&apos;s exact needs. We offer cutting-edge instruction in Space Science, GIS, Remote Sensing, and more — customized exclusively for your operations.
               </p>
               <Link href="/apply" className="btn-solid-blue" style={{ display: 'inline-block', fontSize: '16px', padding: '16px 40px' }}>Submit a Custom Request &rarr;</Link>
           </div>
@@ -361,7 +362,7 @@ export default function Home() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '40px', marginTop: '20px' }}>
               <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '16px', lineHeight: '1.9' }}>
                   <strong style={{ color: '#C9822B', display: 'block', marginBottom: '10px' }}>Our Mission</strong>
-                  SSGI is dedicated to advancing Ethiopia's technological capacities through world-class training in space science, satellite operations, and geospatial analysis.
+                  SSGI is dedicated to advancing Ethiopia&apos;s technological capacities through world-class training in space science, satellite operations, and geospatial analysis.
               </div>
               <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '16px', lineHeight: '1.9' }}>
                   <strong style={{ color: '#C9822B', display: 'block', marginBottom: '10px' }}>What We Offer</strong>
@@ -369,7 +370,7 @@ export default function Home() {
               </div>
               <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '16px', lineHeight: '1.9' }}>
                   <strong style={{ color: '#C9822B', display: 'block', marginBottom: '10px' }}>Our Impact</strong>
-                  With over 4 years of excellence, we have trained thousands of professionals and continue to be Ethiopia's leading institute for geospatial and space science education.
+                  With over 4 years of excellence, we have trained thousands of professionals and continue to be Ethiopia&apos;s leading institute for geospatial and space science education.
               </div>
           </div>
         </div>
@@ -378,7 +379,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="footer">
           <div className="footer-logo">
-              <img src="/logo-transparent.png" alt="SSGI Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain' }} />
+              <Image width={501} height={498} sizes="100px" src="/logo-transparent.png" alt="SSGI Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain' }} />
           </div>
           <div className="copyright">&copy; {new Date().getFullYear()} SSGI - Addis Ababa, Ethiopia</div>
           <div className="footer-links">

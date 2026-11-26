@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700&family=Jost:wght@200;300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Jost:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,700;1,800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -41,7 +41,7 @@
     --hero-bg-img: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
     --hero-card-bg: rgba(5, 8, 13, 0.62);
     --logo-blend: lighten;
-    --logo-url: url('/ssgi-logo.png');
+    --logo-url: url('/logo-transparent.png');
 
     --program-bg: transparent;
     --program-bg-hover: rgba(191, 150, 80, 0.05);
@@ -73,7 +73,7 @@
     --hero-stats-bg: rgba(255, 255, 255, 0.85);
     --hero-card-bg: rgba(255, 255, 255, 0.85);
     --logo-blend: multiply;
-    --logo-url: url('/logo.png');
+    --logo-url: url('/logo-transparent.png');
 
     --program-bg: #fff;
     --program-bg-hover: #EEF6F8;

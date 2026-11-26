@@ -47,7 +47,7 @@ function ApplyForm() {
         router.push('/dashboard');
       }
     } catch {}
-  }, []);
+  }, [programId, router]);
 
   // Pre-fill form from URL param dynamically
   useEffect(() => {

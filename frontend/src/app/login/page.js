@@ -15,14 +15,10 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [deactivated, setDeactivated] = useState(false);
+  const deactivated = searchParams.get('reason') === 'deactivated';
 
-  const nextUrl = searchParams.get('next');
-
-  useEffect(() => {
-    const reason = searchParams.get('reason');
-    if (reason === 'deactivated') setDeactivated(true);
-  }, [searchParams]);
+  const destination = searchParams.get('next') || '';
+  const nextUrl = /^\/(?:apply|profile|my-requests|myRequests)(?:\/[\da-f-]+)?(?:\?[^#]*)?$/i.test(destination) ? destination : '/my-requests';
 
   useEffect(() => {
     const reason = searchParams.get('reason');
@@ -31,6 +27,10 @@ function LoginForm() {
     if (token) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
+        if (!payload.exp || payload.exp * 1000 <= Date.now()) {
+          localStorage.removeItem('token');
+          return;
+        }
         router.push(payload.role === 'client' ? '/my-requests' : '/dashboard');
       } catch (e) {}
     }
@@ -50,7 +50,7 @@ function LoginForm() {
         let role = 'client';
         try { role = JSON.parse(atob(data.token.split('.')[1])).role; } catch {}
         if (role === 'client') {
-          router.push(nextUrl || '/my-requests');
+          router.push(nextUrl);
         } else {
           router.push('/dashboard');
         }
@@ -143,7 +143,7 @@ function LoginForm() {
               </form>
 
               <div className="signup-text">
-                Don't have an account? <Link href="/register">Sign up</Link>
+                Don&apos;t have an account? <Link href="/register">Sign up</Link>
               </div>
 
               <div className="social-icons">

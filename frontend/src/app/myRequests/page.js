@@ -60,7 +60,7 @@ function MyRequestsContent() {
       case 'staff_client_agreement':
         return 'negotiation';
       case 'program_manager_final_approval':
-        return currentStep.status === 'approved' ? 'approved' : 'negotiation';
+        return currentStep.status === 'approved' ? (req.agreement_documents?.client_confirmed ? 'approved' : 'awaiting_client') : 'negotiation';
       default:
         return 'pending';
     }
@@ -72,6 +72,7 @@ function MyRequestsContent() {
       case 'assigned': return <span className="bg-blue-100 text-blue-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Assigned to Staff</span>;
       // case 'negotiation': return <span className="bg-purple-100 text-purple-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">In Negotiation</span>; // [OLD]
       case 'negotiation': return <span className="bg-purple-100 text-purple-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">In Discussion</span>;
+      case 'awaiting_client': return <span className="bg-blue-100 text-blue-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Awaiting Your Decision</span>;
       case 'approved': return <span className="bg-green-100 text-green-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Active / Approved</span>;
       case 'declined': return <span className="bg-red-100 text-red-800 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">Declined</span>;
       default: return <span className="bg-gray-100 text-gray-600 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded">{status}</span>;
@@ -151,7 +152,7 @@ function MyRequestsContent() {
             <div className="bg-white border border-gray-100 shadow-sm p-16 text-center">
               <h3 className="font-serif text-2xl font-bold mb-3 text-[#0A1930]">No Requests Found</h3>
               <p className="text-gray-500 text-[15px] mb-8 max-w-md mx-auto">
-                You haven't submitted any training requests yet. Browse our catalog and submit your first application.
+                You haven&apos;t submitted any training requests yet. Browse our catalog and submit your first application.
               </p>
               <Link 
                 href="/"

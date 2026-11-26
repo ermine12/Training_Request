@@ -81,27 +81,14 @@ export default function RequestDetailPage() {
 
     const fetchRequest = async () => {
       try {
-        const data = await handleFetch('/requests');
-        const found = data.requests?.find(r => r.req_id === id);
-        
-        if (!found) throw new Error("Request not found or access denied.");
-        setRequest(found);
-
-        try {
-          const mData = await handleFetch(`/negotiation/${id}/milestones`);
-          if (mData.milestones) setMilestones(mData.milestones);
-        } catch (e) { console.error("Failed to fetch milestones", e); }
-
-        try {
-          const agrData = await handleFetch(`/agreements/${id}`);
-          if (agrData.agreement) setAgreement(agrData.agreement);
-        } catch (e) { console.error("Failed to fetch agreement", e); }
-
-        try {
-          const mStatus = await handleFetch(`/notifications/meeting-status/${id}`);
-          setMeetingScheduled(mStatus.scheduled);
-          setMeetingInfo(mStatus.meeting);
-        } catch (e) { console.error("Failed to fetch meeting status", e); }
+        const { request } = await handleFetch('/requests/' + id);
+        setRequest(request);
+        setAgreement(request.agreement_documents);
+        const meeting = request.notifications?.find(item => item.title.includes('Meeting Invitation'));
+        setMeetingScheduled(Boolean(meeting));
+        setMeetingInfo(meeting ? { message: meeting.message, sent_at: meeting.created_at } : null);
+        const result = await handleFetch('/negotiation/' + id + '/milestones');
+        setMilestones(result.milestones || []);
       } catch (err) {
         setError(err.message);
       } finally {

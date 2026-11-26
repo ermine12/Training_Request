@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,6 +9,7 @@ import { handleFetch } from '@/lib/api';
 function VerifyEmailLogic() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
+  const verification = useRef(null);
   const [status, setStatus] = useState('verifying'); // verifying, success, error
   const [message, setMessage] = useState('');
 
@@ -19,18 +20,25 @@ function VerifyEmailLogic() {
       return;
     }
 
+    let active = true;
+    if (verification.current?.token !== token) {
+      verification.current = { token, promise: handleFetch('/verify-email?token=' + encodeURIComponent(token)) };
+    }
     const verifyToken = async () => {
       try {
-        const data = await handleFetch(`/verify-email?token=${token}`, { method: 'GET' });
+        const data = await verification.current.promise;
+        if (!active) return;
         setStatus('success');
         setMessage(data.message || 'Your email has been verified successfully!');
       } catch (err) {
+        if (!active) return;
         setStatus('error');
         setMessage(err.message || 'Invalid or expired verification link.');
       }
     };
 
     verifyToken();
+    return () => { active = false; };
   }, [token]);
 
   return (

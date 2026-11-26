@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
           <div className="right-content">
             <div className="form-container">
               <h1 className="greeting" style={{ fontSize: '32px', marginBottom: '8px' }}>Reset Password</h1>
-              <p className="greeting-sub">Enter your email address and we'll send you a link to reset your password.</p>
+              <p className="greeting-sub">Enter your email address and we&apos;ll send you a link to reset your password.</p>
 
               {error && (
                 <div className="mb-4 rounded-xl border border-red-500/20 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-600">
